@@ -43740,6 +43740,2330 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/projects/{slug}/environments/{environment}/insights/event-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recently observed product events.
+         * @description Lists event names and their latest occurrence in the last seven days for the selected project environment.
+         */
+        get: operations["getProjectInsightEventCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a product analytics event series.
+         * @description Counts, distinct units and summed value of one track() event per time bucket, optionally filtered by properties and broken down by a flag's served value or a property. Requires the product_analytics platform flag and a plan with analytics retention. The range defaults to the last 7 days and is bounded by the plan's analytics retention and AnalyticsQueryMaxDays.
+         */
+        get: operations["getProjectInsightEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explore event paths after a starting event.
+         * @description Counts unique accounts and their first three follow-up events within 30 minutes of the first matching starting event. Accounts with incomplete windows are reported separately. Use a shorter lookback for a starting event with over 50000 accounts.
+         */
+        post: operations["queryProjectEventPaths"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/paths/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the accounts in an event path branch.
+         * @description Use the effective query window returned with the event paths. Counts cover all matching accounts across pages.
+         */
+        post: operations["listProjectEventPathAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event trends for two live cohorts.
+         * @description Counts events and distinct accounts from the same event snapshot, with one date range and calendar interval for both cohorts. Each cohort counts its members independently.
+         */
+        post: operations["compareProjectInsightTrendCohorts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare trends for two tracked events.
+         * @description Counts two events and their distinct accounts from one snapshot, with a shared calendar interval and range. An optional live cohort filters both events.
+         */
+        post: operations["compareProjectInsightTrendEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event metrics with the previous complete period.
+         * @description Compares equal windows of complete UTC days or Monday-start weeks. Both use the same filters and are shortened equally when retained raw history limits the lookback.
+         */
+        post: operations["compareProjectInsightTrendPeriods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events/release-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event metrics before and after a project release.
+         * @description Compares the full 24 hours on either side of a recorded project activation using identical filters and cohorts. Both windows must be complete and retained.
+         */
+        post: operations["compareProjectInsightTrendRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/accounts/{customer}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tracked product events for one customer account.
+         * @description Returns up to 50 events, newest first, within a range clipped to available raw history. Use the cursor with the same account, range and event filter to load older events.
+         */
+        get: operations["getProjectInsightAccountActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/events/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the accounts behind an event trend period.
+         * @description Counts matching events and gives their first and last timestamps per account in the exact effective period from the report. Requires raw event history. Each page contains up to 25 accounts in account ID order.
+         */
+        post: operations["postProjectInsightEventAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute a product analytics funnel.
+         * @description Read-only. Units that did the steps in order, each step after the previous one, within the window from the first step. A flag breakdown uses the flag value carried by the unit's first-step event. Live cohort funnels use the same range for both cohorts and count completions before the range end.
+         */
+        post: operations["postProjectInsightFunnel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/funnel/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare two periods of funnel entries.
+         * @description Two adjacent, equally long entry windows. The latest entry window ends one conversion window before the request time, so every entrant has the full time to convert.
+         */
+        post: operations["postProjectInsightFunnelPeriods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/funnel/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the customer accounts behind a funnel step.
+         * @description Uses the same step order, conversion window and event filters as the funnel aggregate. Supply one cohort and its membership timestamp to inspect a live cohort result. Each page contains up to 25 accounts and their matched funnel events. A missing next step can include accounts whose conversion window is still open.
+         */
+        post: operations["postProjectInsightFunnelAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/funnel/drop-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rank first subsequent tracked events after a missed funnel step.
+         * @description Includes accounts whose conversion window closed by the funnel report end. Uses the report end as the cutoff for subsequent events. The optional accounts_for key returns the accounts behind a ranked path.
+         */
+        post: operations["postProjectInsightFunnelDropOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved-cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        /** List saved account cohorts for the environment. */
+        get: operations["listProjectInsightSavedAccountCohorts"];
+        put?: never;
+        /**
+         * Save the accounts in a funnel drop-off path.
+         * @description Captures the complete account membership in the selected path at save time.
+         */
+        post: operations["createProjectInsightSavedAccountCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved-cohorts/{cohort_id}/retention-follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the return count for a saved retention follow-up cohort. */
+        get: operations["getRetentionFollowUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute product analytics retention.
+         * @description Read-only. Cohorts units by the period of their first start event and reports which sent the return event in each following period; only ended periods count. The range defaults to the last 28 days. Two live cohorts use a single range and cutoff.
+         */
+        post: operations["postProjectInsightRetention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/retention/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare retention for two saved account cohorts.
+         * @description Reports overall retention for both cohorts using the same effective lookback and completed-period cutoff.
+         */
+        post: operations["postProjectInsightRetentionComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/retention/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the customer accounts behind a retention cell.
+         * @description Applies the retention report's first-event, grouping and completed-period eligibility rules. Only customer units are supported. Select one cohort and its membership timestamp when inspecting a live cohort result.
+         */
+        post: operations["postProjectInsightRetentionAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read request telemetry by flag value.
+         * @description Requests, server errors and p95 latency per served value of one flag, from request telemetry and within its retention. The range defaults to the last day.
+         */
+        get: operations["getProjectInsightRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/funnel-release-monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the production funnel release monitor.
+         * @description The monitor is null when disabled.
+         */
+        get: operations["getFunnelReleaseMonitor"];
+        /**
+         * Configure the production funnel release monitor.
+         * @description Configure one saved funnel and one notification channel. New release activations are checked after one full entry day and conversion window.
+         */
+        put: operations["putFunnelReleaseMonitor"];
+        post?: never;
+        /**
+         * Disable production funnel release monitoring.
+         * @description Saved release reviews are retained.
+         */
+        delete: operations["deleteFunnelReleaseMonitor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        /** List the 50 most recent product analytics release reviews. */
+        get: operations["listFunnelReleaseReviews"];
+        put?: never;
+        /**
+         * Capture a saved funnel or week-one account retention for a flag rollout.
+         * @description Requires deploy-write access and MFA when configured. Funnel reviews use the current flag publication and request telemetry. Retention reviews can use older publications and attribute accounts to the flag recorded on their first event. Week-one return windows close as of the capture time.
+         */
+        post: operations["createFunnelReleaseReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        /** Read a saved product analytics release review. */
+        get: operations["getFunnelReleaseReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/funnel/drop-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare the next events of accounts that dropped off around a release.
+         * @description Uses the saved review’s entry periods, steps, and optional segment. Looks for the first event within each account’s full conversion window and uses one set of top events across both periods.
+         */
+        post: operations["compareReleaseFunnelDropOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/funnel/drop-off/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List accounts in one drop-off path from a release review.
+         * @description Uses the same captured entry period and conversion windows as the comparison.
+         */
+        post: operations["listReleaseFunnelDropOffAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recovery reports attached to a saved release review. */
+        get: operations["listReleaseRecoveries"];
+        put?: never;
+        /** Capture an after-release drop-off path as a fixed recovery cohort. */
+        post: operations["createReleaseRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the same cohort’s recovery within seven days after the selected fix. */
+        get: operations["getReleaseRecovery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accounts for one outcome of a saved release recovery report. */
+        get: operations["listReleaseRecoveryAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select the fix release that starts the recovery window. */
+        put: operations["setReleaseRecoveryFix"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a comparison of the original drop-off path around the selected fix.
+         * @description Compares the configured number of full entry days on each side of the fix, after both conversion windows close. Excludes the fixed recovery cohort. Returns the same saved result for repeated requests for that fix.
+         */
+        post: operations["validateReleaseRecoveryFix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List post-fix drop-off accounts for a segment in a saved comparison.
+         * @description Replays the saved post-fix window and segment. Returns accounts when retained activity reproduces the saved path count.
+         */
+        get: operations["listReleaseRecoveryValidationAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare how often affected accounts return before and after a fix.
+         * @description Uses the saved post-fix entry window and an equally long earlier entry window for the selected segment. The earlier window gives each baseline account time to complete conversion and follow-up before activation. Both sides use the saved missed step and the same follow-up length.
+         */
+        get: operations["compareReleaseRecoveryValidationRetention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Schedule a fix retention snapshot.
+         * @description Saves one immutable comparison with a fully pre-fix baseline when follow-up is complete. An optional target is fixed when the capture is scheduled. Repeating the request returns the existing capture, including any previously saved comparison.
+         */
+        put: operations["scheduleReleaseRecoveryRetention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one saved fix retention comparison.
+         * @description Returns the original aggregate capture independently of retained events.
+         */
+        get: operations["getReleaseRecoveryRetentionSnapshot"];
+        /**
+         * Save the completed fix retention comparison.
+         * @description Keeps the first aggregate capture for this activation, segment and duration. The comparison must match the live result and have completed follow-up.
+         */
+        put: operations["saveReleaseRecoveryRetentionSnapshot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/accounts/cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the post-fix affected accounts in a segment as a cohort.
+         * @description Captures the full matching group after checking that retained events reproduce the saved count. The snapshot records its source comparison and can be used in Retention.
+         */
+        post: operations["createReleaseRecoveryValidationCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/retention/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List returned or missed accounts for a saved retention review variant.
+         * @description Uses the review's saved cohort enrollment window, flag attribution and observation cutoff. Account details use events still available in the project environment.
+         */
+        post: operations["postRetentionReleaseAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dashboards in this environment. */
+        get: operations["listProjectAnalyticsDashboards"];
+        put?: never;
+        /** Create a named dashboard. */
+        post: operations["createProjectAnalyticsDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/dashboards/{dashboard}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the dashboard’s ordered report list. */
+        put: operations["updateProjectAnalyticsDashboard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/notification-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the available notification channels for saved insights.
+         * @description Requires permission to edit the project's saved insights. Returns display names and IDs for channels in the account namespace that owns the report.
+         */
+        get: operations["listSavedInsightChannels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's saved insights.
+         * @description Saved insights with their query, schedule, last scheduled value and alert state. Anyone who can read the project lists them. Requires the saved_insights and product_analytics platform flags.
+         */
+        get: operations["listProjectSavedInsights"];
+        put?: never;
+        /**
+         * Save an insight.
+         * @description Saves an events, funnel or retention query over the last range_days days, with an optional daily or weekly digest and threshold alert sent to the account's notification channels. At most 50 per environment (409 saved_insight_limit).
+         */
+        post: operations["createProjectSavedInsight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one saved insight.
+         * @description A saved insight's query, schedule, last scheduled value, alert state and last error.
+         */
+        get: operations["getProjectSavedInsight"];
+        /**
+         * Replace a saved insight.
+         * @description Replaces the query and schedule. Changing the query, range or alert resets the alert state to ok.
+         */
+        put: operations["replaceProjectSavedInsight"];
+        post?: never;
+        /**
+         * Delete a saved insight.
+         * @description Its digests and alert stop.
+         */
+        delete: operations["deleteProjectSavedInsight"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a saved funnel’s regression alert transitions, most recent first. */
+        get: operations["listSavedFunnelAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the saved comparison that triggered a retention regression alert. */
+        get: operations["getSavedRetentionAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}/segments/{segment}/missed-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts saved as missed for a segment of the latest retention alert cohort. */
+        get: operations["getSavedRetentionAlertAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}/segments/{segment}/follow-up-cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a retention alert segment's missed accounts as a follow-up cohort. */
+        post: operations["saveRetentionFollowUpCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the saved comparison for a funnel alert transition. */
+        get: operations["getSavedFunnelAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history/{alert_id}/release-comparison/{activation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare the saved funnel before and after a captured release.
+         * @description Equal entry periods have fully observed conversion windows. The before cohort finishes converting before the release. Reports the latest other release within the observation interval.
+         */
+        get: operations["compareSavedFunnelAlertRelease"];
+        put?: never;
+        /**
+         * Save the displayed funnel release comparison to Release reviews.
+         * @description Stores the signed comparison exactly as shown. Submitting the same capture returns the existing review.
+         */
+        post: operations["saveFunnelAlertReleaseComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/release-comparison/{activation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare the saved funnel before and after a release in the environment.
+         * @description Uses equal entry periods with full conversion windows, the saved steps and primary cohort, and an optional entry property. Reports the latest other release within the observation interval.
+         */
+        get: operations["compareSavedFunnelRelease"];
+        put?: never;
+        /**
+         * Save the displayed funnel release comparison to Release reviews.
+         * @description Stores the signed comparison exactly as shown. Submitting the same capture returns the existing review.
+         */
+        post: operations["saveSavedFunnelReleaseComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/saved/{key}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run a saved insight now.
+         * @description Read-only. Runs the saved query over its last range_days days, clamped to the plan's analytics retention, and returns its value and result. format=csv returns a CSV attachment instead: one row per series point, funnel step or retention period.
+         */
+        get: operations["runProjectSavedInsight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's analytics ingest keys.
+         * @description Active server and browser ingest keys with their display prefix, allowed origins and last use; never the keys. Requires product analytics on a plan that keeps analytics.
+         */
+        get: operations["listProjectAnalyticsIngestKeys"];
+        put?: never;
+        /**
+         * Create an analytics ingest key.
+         * @description A server key (gik_s_) is a secret for POST /v1/events from any backend. A browser key (gik_p_) is publishable: analytics events only, from 1 to 10 allowed https origins (http only for localhost). The key is returned once. At most 10 active keys per environment (409 analytics_ingest_key_limit).
+         */
+        post: operations["createProjectAnalyticsIngestKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an analytics ingest key.
+         * @description Events sent with the key are refused from then on.
+         */
+        delete: operations["revokeProjectAnalyticsIngestKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the environment's analytics settings. */
+        get: operations["getProjectAnalyticsSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the environment's analytics settings.
+         * @description request_events turns each request the environment's apps serve to a verified customer into a gregale.request event (route, method and status properties; latency as the value), from that moment on. Request events count toward the monthly event quota.
+         */
+        patch: operations["updateProjectAnalyticsSettings"];
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the environment's raw analytics events.
+         * @description Read-only. One NDJSON page of up to 10,000 events, oldest id first, within the plan's analytics retention. A full page names the next cursor in the X-Gregale-Next-Cursor header.
+         */
+        get: operations["exportProjectAnalyticsEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/export/destinations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's analytics export destinations.
+         * @description Bucket and webhook exports with their progress and last error; never their secrets.
+         */
+        get: operations["listProjectAnalyticsExportDestinations"];
+        put?: never;
+        /**
+         * Create an analytics export destination.
+         * @description A bucket (any S3-compatible service) gets each complete UTC day as gzipped NDJSON at <prefix>/environment=<slug>/date=YYYY-MM-DD/events-<n>.ndjson.gz. A webhook gets new events every minute in signed batches of up to 500; its signing secret is returned once. Secrets are sealed at rest; the target must pass the egress check. At most 5 per environment (409 analytics_export_destination_limit).
+         */
+        post: operations["createProjectAnalyticsExportDestination"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/insights/export/destinations/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an analytics export destination.
+         * @description Nothing more is sent to it.
+         */
+        delete: operations["deleteProjectAnalyticsExportDestination"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/event-catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recently observed product events.
+         * @description Lists event names and their latest occurrence in the last seven days for the selected project environment.
+         */
+        get: operations["orgGetProjectInsightEventCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a product analytics event series.
+         * @description Counts, distinct units and summed value of one track() event per time bucket, optionally filtered by properties and broken down by a flag's served value or a property. Requires the product_analytics platform flag and a plan with analytics retention. The range defaults to the last 7 days and is bounded by the plan's analytics retention and AnalyticsQueryMaxDays.
+         */
+        get: operations["orgGetProjectInsightEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explore event paths after a starting event.
+         * @description Counts unique accounts and their first three follow-up events within 30 minutes of the first matching starting event. Accounts with incomplete windows are reported separately. Use a shorter lookback for a starting event with over 50000 accounts.
+         */
+        post: operations["orgQueryProjectEventPaths"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/paths/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the accounts in an event path branch.
+         * @description Use the effective query window returned with the event paths. Counts cover all matching accounts across pages.
+         */
+        post: operations["orgListProjectEventPathAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event trends for two live cohorts.
+         * @description Counts events and distinct accounts from the same event snapshot, with one date range and calendar interval for both cohorts. Each cohort counts its members independently.
+         */
+        post: operations["orgCompareProjectInsightTrendCohorts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events/pair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare trends for two tracked events.
+         * @description Counts two events and their distinct accounts from one snapshot, with a shared calendar interval and range. An optional live cohort filters both events.
+         */
+        post: operations["orgCompareProjectInsightTrendEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event metrics with the previous complete period.
+         * @description Compares equal windows of complete UTC days or Monday-start weeks. Both use the same filters and are shortened equally when retained raw history limits the lookback.
+         */
+        post: operations["orgCompareProjectInsightTrendPeriods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events/release-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare event metrics before and after a project release.
+         * @description Compares the full 24 hours on either side of a recorded project activation using identical filters and cohorts. Both windows must be complete and retained.
+         */
+        post: operations["orgCompareProjectInsightTrendRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/accounts/{customer}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tracked product events for one customer account.
+         * @description Returns up to 50 events, newest first, within a range clipped to available raw history. Use the cursor with the same account, range and event filter to load older events.
+         */
+        get: operations["orgGetProjectInsightAccountActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/events/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the accounts behind an event trend period.
+         * @description Counts matching events and gives their first and last timestamps per account in the exact effective period from the report. Requires raw event history. Each page contains up to 25 accounts in account ID order.
+         */
+        post: operations["orgPostProjectInsightEventAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute a product analytics funnel.
+         * @description Read-only. Units that did the steps in order, each step after the previous one, within the window from the first step. A flag breakdown uses the flag value carried by the unit's first-step event. Live cohort funnels use the same range for both cohorts and count completions before the range end.
+         */
+        post: operations["orgPostProjectInsightFunnel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/funnel/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare two periods of funnel entries.
+         * @description Two adjacent, equally long entry windows. The latest entry window ends one conversion window before the request time, so every entrant has the full time to convert.
+         */
+        post: operations["orgPostProjectInsightFunnelPeriods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/funnel/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the customer accounts behind a funnel step.
+         * @description Uses the same step order, conversion window and event filters as the funnel aggregate. Supply one cohort and its membership timestamp to inspect a live cohort result. Each page contains up to 25 accounts and their matched funnel events. A missing next step can include accounts whose conversion window is still open.
+         */
+        post: operations["orgPostProjectInsightFunnelAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/funnel/drop-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rank first subsequent tracked events after a missed funnel step.
+         * @description Includes accounts whose conversion window closed by the funnel report end. Uses the report end as the cutoff for subsequent events. The optional accounts_for key returns the accounts behind a ranked path.
+         */
+        post: operations["orgPostProjectInsightFunnelDropOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved-cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        /** List saved account cohorts for the environment. */
+        get: operations["orgListProjectInsightSavedAccountCohorts"];
+        put?: never;
+        /**
+         * Save the accounts in a funnel drop-off path.
+         * @description Captures the complete account membership in the selected path at save time.
+         */
+        post: operations["orgCreateProjectInsightSavedAccountCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved-cohorts/{cohort_id}/retention-follow-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the return count for a saved retention follow-up cohort. */
+        get: operations["orgGetRetentionFollowUp"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute product analytics retention.
+         * @description Read-only. Cohorts units by the period of their first start event and reports which sent the return event in each following period; only ended periods count. The range defaults to the last 28 days. Two live cohorts use a single range and cutoff.
+         */
+        post: operations["orgPostProjectInsightRetention"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/retention/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare retention for two saved account cohorts.
+         * @description Reports overall retention for both cohorts using the same effective lookback and completed-period cutoff.
+         */
+        post: operations["orgPostProjectInsightRetentionComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/retention/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the customer accounts behind a retention cell.
+         * @description Applies the retention report's first-event, grouping and completed-period eligibility rules. Only customer units are supported. Select one cohort and its membership timestamp when inspecting a live cohort result.
+         */
+        post: operations["orgPostProjectInsightRetentionAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read request telemetry by flag value.
+         * @description Requests, server errors and p95 latency per served value of one flag, from request telemetry and within its retention. The range defaults to the last day.
+         */
+        get: operations["orgGetProjectInsightRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/funnel-release-monitor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the production funnel release monitor.
+         * @description The monitor is null when disabled.
+         */
+        get: operations["orgGetFunnelReleaseMonitor"];
+        /**
+         * Configure the production funnel release monitor.
+         * @description Configure one saved funnel and one notification channel. New release activations are checked after one full entry day and conversion window.
+         */
+        put: operations["orgPutFunnelReleaseMonitor"];
+        post?: never;
+        /**
+         * Disable production funnel release monitoring.
+         * @description Saved release reviews are retained.
+         */
+        delete: operations["orgDeleteFunnelReleaseMonitor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        /** List the 50 most recent product analytics release reviews. */
+        get: operations["orgListFunnelReleaseReviews"];
+        put?: never;
+        /**
+         * Capture a saved funnel or week-one account retention for a flag rollout.
+         * @description Requires deploy-write access and MFA when configured. Funnel reviews use the current flag publication and request telemetry. Retention reviews can use older publications and attribute accounts to the flag recorded on their first event. Week-one return windows close as of the capture time.
+         */
+        post: operations["orgCreateFunnelReleaseReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+                review: string;
+            };
+            cookie?: never;
+        };
+        /** Read a saved product analytics release review. */
+        get: operations["orgGetFunnelReleaseReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/funnel/drop-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare the next events of accounts that dropped off around a release.
+         * @description Uses the saved review’s entry periods, steps, and optional segment. Looks for the first event within each account’s full conversion window and uses one set of top events across both periods.
+         */
+        post: operations["orgCompareReleaseFunnelDropOff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/funnel/drop-off/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List accounts in one drop-off path from a release review.
+         * @description Uses the same captured entry period and conversion windows as the comparison.
+         */
+        post: operations["orgListReleaseFunnelDropOffAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List recovery reports attached to a saved release review. */
+        get: operations["orgListReleaseRecoveries"];
+        put?: never;
+        /** Capture an after-release drop-off path as a fixed recovery cohort. */
+        post: operations["orgCreateReleaseRecovery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the same cohort’s recovery within seven days after the selected fix. */
+        get: operations["orgGetReleaseRecovery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List accounts for one outcome of a saved release recovery report. */
+        get: operations["orgListReleaseRecoveryAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select the fix release that starts the recovery window. */
+        put: operations["orgSetReleaseRecoveryFix"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a comparison of the original drop-off path around the selected fix.
+         * @description Compares the configured number of full entry days on each side of the fix, after both conversion windows close. Excludes the fixed recovery cohort. Returns the same saved result for repeated requests for that fix.
+         */
+        post: operations["orgValidateReleaseRecoveryFix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List post-fix drop-off accounts for a segment in a saved comparison.
+         * @description Replays the saved post-fix window and segment. Returns accounts when retained activity reproduces the saved path count.
+         */
+        get: operations["orgListReleaseRecoveryValidationAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare how often affected accounts return before and after a fix.
+         * @description Uses the saved post-fix entry window and an equally long earlier entry window for the selected segment. The earlier window gives each baseline account time to complete conversion and follow-up before activation. Both sides use the saved missed step and the same follow-up length.
+         */
+        get: operations["orgCompareReleaseRecoveryValidationRetention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Schedule a fix retention snapshot.
+         * @description Saves one immutable comparison with a fully pre-fix baseline when follow-up is complete. An optional target is fixed when the capture is scheduled. Repeating the request returns the existing capture, including any previously saved comparison.
+         */
+        put: operations["orgScheduleReleaseRecoveryRetention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/retention/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one saved fix retention comparison.
+         * @description Returns the original aggregate capture independently of retained events.
+         */
+        get: operations["orgGetReleaseRecoveryRetentionSnapshot"];
+        /**
+         * Save the completed fix retention comparison.
+         * @description Keeps the first aggregate capture for this activation, segment and duration. The comparison must match the live result and have completed follow-up.
+         */
+        put: operations["orgSaveReleaseRecoveryRetentionSnapshot"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/recoveries/{recovery}/validation/accounts/cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the post-fix affected accounts in a segment as a cohort.
+         * @description Captures the full matching group after checking that retained events reproduce the saved count. The snapshot records its source comparison and can be used in Retention.
+         */
+        post: operations["orgCreateReleaseRecoveryValidationCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/release-reviews/{review}/retention/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+                review: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List returned or missed accounts for a saved retention review variant.
+         * @description Uses the review's saved cohort enrollment window, flag attribution and observation cutoff. Account details use events still available in the project environment.
+         */
+        post: operations["orgPostRetentionReleaseAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/dashboards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dashboards in this environment. */
+        get: operations["orgListProjectAnalyticsDashboards"];
+        put?: never;
+        /** Create a named dashboard. */
+        post: operations["orgCreateProjectAnalyticsDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/dashboards/{dashboard}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the dashboard’s ordered report list. */
+        put: operations["orgUpdateProjectAnalyticsDashboard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/notification-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the available notification channels for saved insights.
+         * @description Requires permission to edit the project's saved insights. Returns display names and IDs for channels in the account namespace that owns the report.
+         */
+        get: operations["orgListSavedInsightChannels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's saved insights.
+         * @description Saved insights with their query, schedule, last scheduled value and alert state. Anyone who can read the project lists them. Requires the saved_insights and product_analytics platform flags.
+         */
+        get: operations["orgListProjectSavedInsights"];
+        put?: never;
+        /**
+         * Save an insight.
+         * @description Saves an events, funnel or retention query over the last range_days days, with an optional daily or weekly digest and threshold alert sent to the account's notification channels. At most 50 per environment (409 saved_insight_limit).
+         */
+        post: operations["orgCreateProjectSavedInsight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a saved insight.
+         * @description Replaces the query and schedule. Changing the query, range or alert resets the alert state to ok.
+         */
+        put: operations["orgReplaceProjectSavedInsight"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a saved funnel’s regression alert transitions, most recent first. */
+        get: operations["orgListSavedFunnelAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the saved comparison that triggered a retention regression alert. */
+        get: operations["orgGetSavedRetentionAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}/segments/{segment}/missed-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the accounts saved as missed for a segment of the latest retention alert cohort. */
+        get: operations["orgGetSavedRetentionAlertAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/retention-alert-history/{alert_id}/segments/{segment}/follow-up-cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save a retention alert segment's missed accounts as a follow-up cohort. */
+        post: operations["orgSaveRetentionFollowUpCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the saved comparison for a funnel alert transition. */
+        get: operations["orgGetSavedFunnelAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/alert-history/{alert_id}/release-comparison/{activation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare the saved funnel before and after a captured release.
+         * @description Equal entry periods have fully observed conversion windows. The before cohort finishes converting before the release. Reports the latest other release within the observation interval.
+         */
+        get: operations["orgCompareSavedFunnelAlertRelease"];
+        put?: never;
+        /**
+         * Save the displayed funnel release comparison to Release reviews.
+         * @description Stores the signed comparison exactly as shown. Submitting the same capture returns the existing review.
+         */
+        post: operations["orgSaveFunnelAlertReleaseComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/release-comparison/{activation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare the saved funnel before and after a release in the environment.
+         * @description Uses equal entry periods with full conversion windows, the saved steps and primary cohort, and an optional entry property. Reports the latest other release within the observation interval.
+         */
+        get: operations["orgCompareSavedFunnelRelease"];
+        put?: never;
+        /**
+         * Save the displayed funnel release comparison to Release reviews.
+         * @description Stores the signed comparison exactly as shown. Submitting the same capture returns the existing review.
+         */
+        post: operations["orgSaveSavedFunnelReleaseComparison"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/insights/saved/{key}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run a saved insight now.
+         * @description Read-only. Runs the saved query over its last range_days days, clamped to the plan's analytics retention, and returns its value and result. format=csv returns a CSV attachment instead: one row per series point, funnel step or retention period.
+         */
+        get: operations["orgRunProjectSavedInsight"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/release-sets/activations": {
+        parameters: {
+            query?: {
+                /** @description Continue the personal project activation list with its next_before cursor. */
+                before?: string;
+                /** @description Maximum number of personal project activations in the page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug of the personal project whose activation history is requested. */
+                slug: string;
+                /** @description Environment slug for the personal project's activation list. */
+                environment: string;
+            };
+            cookie?: never;
+        };
+        /** List committed release activations for a project environment. */
+        get: operations["listProjectReleaseActivations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's cohorts.
+         * @description Saved cohorts with their definition, member count, the plan's member bound and the last refresh. Flag rules target a cohort with the gregale.cohort attribute. Requires product analytics.
+         */
+        get: operations["listProjectInsightCohorts"];
+        put?: never;
+        /**
+         * Save a cohort.
+         * @description Members are computed within a minute, then hourly. At most 20 cohorts per environment (409 analytics_cohort_limit); members per cohort are bounded by plan (Hobby 1,000, Pro 10,000, Scale 100,000).
+         */
+        post: operations["createProjectInsightCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/projects/{slug}/environments/{environment}/cohorts/{key}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompute a cohort now.
+         * @description Asks for the cohort's members to be recomputed on the next reconciler pass instead of at the hourly refresh.
+         */
+        post: operations["refreshProjectInsightCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the environment's cohorts.
+         * @description Saved cohorts with their definition, member count, the plan's member bound and the last refresh. Flag rules target a cohort with the gregale.cohort attribute. Requires product analytics.
+         */
+        get: operations["orgListProjectInsightCohorts"];
+        put?: never;
+        /**
+         * Save a cohort.
+         * @description Members are computed within a minute, then hourly. At most 20 cohorts per environment (409 analytics_cohort_limit); members per cohort are bounded by plan (Hobby 1,000, Pro 10,000, Scale 100,000).
+         */
+        post: operations["orgCreateProjectInsightCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/cohorts/{key}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recompute a cohort now.
+         * @description Asks for the cohort's members to be recomputed on the next reconciler pass instead of at the hourly refresh.
+         */
+        post: operations["orgRefreshProjectInsightCohort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/flags/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List up to 100 immutable configuration versions.
+         * @description Returns publication audit metadata in descending order; use before_version to continue history.
+         */
+        get: operations["orgListProjectFlagVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read current or historical feature flag configuration.
+         * @description Requires operator enablement via FAAS_FLAGS_ENABLED. Account-scoped read credentials only; app deploy tokens cannot read project-wide targeting lists.
+         */
+        get: operations["orgGetProjectFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orgs/{organization}/projects/{slug}/environments/{environment}/release-sets/activations": {
+        parameters: {
+            query?: {
+                /** @description Resume the organization project history at the supplied next_before cursor. */
+                before?: string;
+                /** @description Maximum number of organization project activations to return. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug of the organization that owns the activation history. */
+                organization: string;
+                /** @description Organization project slug whose release activations are listed. */
+                slug: string;
+                /** @description Environment slug to use when listing the organization's project activations. */
+                environment: string;
+            };
+            cookie?: never;
+        };
+        /** List committed release activations for an organization project environment. */
+        get: operations["listOrgProjectReleaseActivations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -102837,6 +105161,1880 @@ export interface components {
             routing_status: "pending" | "filtered" | "enqueued" | "failed" | "ignored";
             /** Format: uuid */
             run_id?: string;
+        };
+        /** @description One time bucket and breakdown value of an event series. */
+        InsightEventPoint: {
+            /** Format: date-time */
+            start: string;
+            /** @description Breakdown value; (none) without the flag or property, (other) past the breakdown bound. */
+            breakdown?: string;
+            /** Format: int64 */
+            events: number;
+            /**
+             * Format: int64
+             * @description Distinct customers or subjects; for (other) a sum that may count a unit more than once.
+             */
+            units: number;
+            /** Format: int64 */
+            value: number;
+        };
+        /** @description A product analytics event series. */
+        InsightEventSeries: {
+            event: string;
+            /** @enum {string} */
+            unit: "customer" | "subject";
+            /** @enum {string} */
+            interval: "hour" | "day" | "week";
+            by?: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            points: components["schemas"]["InsightEventPoint"][];
+            property_keys?: string[];
+            /** @description Literal property value series. The points field still counts all matching events and distinct units independently. */
+            property_series?: components["schemas"]["InsightEventPropertySeries"][];
+            cohort?: components["schemas"]["InsightTrendCohort"];
+        };
+        InsightEventPathsRequest: {
+            event: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+        };
+        InsightEventPathBranch: {
+            event: string;
+            /** Format: int64 */
+            accounts: number;
+            /**
+             * Format: int64
+             * @description Accounts whose complete window had no event after this prefix within the displayed depth.
+             */
+            stopped_accounts: number;
+            /**
+             * Format: int64
+             * @description Accounts following the less common next events grouped below the five displayed branches.
+             */
+            other_accounts: number;
+            children: components["schemas"]["InsightEventPathBranch"][];
+        };
+        InsightEventPaths: {
+            query: components["schemas"]["InsightEventPathsRequest"];
+            root: components["schemas"]["InsightEventPathBranch"];
+            /**
+             * Format: int64
+             * @description Accounts whose first starting event does not yet have a complete 30-minute window.
+             */
+            open_windows: number;
+        };
+        InsightEventPathAccountsRequest: {
+            query: components["schemas"]["InsightEventPathsRequest"];
+            /** @description Ordered follow-up events in a branch. An empty prefix starts at the root. */
+            prefix: string[];
+            /** @description Match accounts with no further event after the prefix. Applies before the third follow-up step. */
+            terminal?: boolean;
+            /**
+             * Format: uuid
+             * @description Cursor returned by the previous page.
+             */
+            after?: string;
+        };
+        InsightEventPathAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+            /** Format: date-time */
+            started_at: string;
+            events: string[];
+        };
+        InsightEventPathAccountsPage: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** Format: int64 */
+            total: number;
+            accounts: components["schemas"]["InsightEventPathAccount"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        InsightAccountActivityEvent: {
+            /** @description Stable decimal event ID. */
+            id: string;
+            event: string;
+            /** Format: date-time */
+            at: string;
+            properties: {
+                [key: string]: string;
+            };
+        };
+        InsightAccountActivityPage: {
+            /**
+             * Format: date-time
+             * @description Inclusive start of the available activity window.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the available activity window.
+             */
+            until: string;
+            events: components["schemas"]["InsightAccountActivityEvent"][];
+            /** @description Cursor for the next older page in the same query. */
+            next_cursor?: string;
+        };
+        InsightEventAccountsRequest: {
+            event: string;
+            /**
+             * Format: date-time
+             * @description Inclusive effective bucket start.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive effective bucket end.
+             */
+            until: string;
+            /** @description Exact event properties to match. An empty string matches an explicitly empty property value. */
+            where?: {
+                [key: string]: string;
+            };
+            /**
+             * Format: uuid
+             * @description Cursor from the previous page.
+             */
+            after?: string;
+            /** @description Live cohort key from the series. */
+            cohort?: string;
+            /**
+             * Format: date-time
+             * @description Series membership refresh timestamp required for an exact drill-down across a cohort refresh.
+             */
+            cohort_refreshed_at?: string;
+        };
+        InsightEventAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+            /** Format: int64 */
+            events: number;
+            /** Format: date-time */
+            first_at: string;
+            /** Format: date-time */
+            last_at: string;
+        };
+        InsightEventAccountsPage: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /**
+             * Format: int64
+             * @description Distinct matching accounts across all pages.
+             */
+            total: number;
+            /**
+             * Format: int64
+             * @description Total matching events across all pages.
+             */
+            events: number;
+            accounts: components["schemas"]["InsightEventAccount"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        /** @description One literal property value and its counts per bucket. */
+        InsightEventPropertySeries: {
+            value: string;
+            points: components["schemas"]["InsightEventPoint"][];
+        };
+        /** @description A funnel or retention step: an event and property values its events must carry. */
+        InsightStepRequest: {
+            event: string;
+            /** @description Property values the step's events must carry. */
+            where?: {
+                [key: string]: string;
+            };
+        };
+        InsightFunnelAccountsRequest: {
+            /** @description The original funnel definition and effective time range. Set the single cohort being inspected for a cohort report. Customer units only. */
+            funnel: components["schemas"]["InsightFunnelRequest"];
+            /**
+             * Format: date-time
+             * @description Membership timestamp from the selected cohort in the report.
+             */
+            cohort_refreshed_at?: string;
+            /** @description Use the full conversion deadline for each entrant from a period comparison. Send the unchanged from and until from that period. */
+            full_conversion_window?: boolean;
+            segment?: components["schemas"]["InsightFunnelSegmentFilter"];
+            /** @description One-based funnel step. */
+            step: number;
+            /** @enum {string} */
+            outcome: "reached" | "missing_next";
+            /**
+             * @description Sort reached accounts at step 2 or later by descending time from the preceding step. Omit to use account ID order.
+             * @enum {string}
+             */
+            sort?: "slowest";
+            /** @description Opaque cursor from the preceding page of the same query and sort. */
+            after?: string;
+        };
+        InsightFunnelAccountEvent: {
+            step: number;
+            event: string;
+            /** Format: date-time */
+            at: string;
+        };
+        InsightFunnelAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+            breakdown?: string;
+            /** Format: date-time */
+            window_ends_at: string;
+            events: components["schemas"]["InsightFunnelAccountEvent"][];
+            /**
+             * Format: double
+             * @description Time in milliseconds from the preceding matched step when sorted by slowest.
+             */
+            elapsed_ms?: number;
+            next_event?: components["schemas"]["InsightFunnelFollowingEvent"];
+        };
+        InsightFunnelAccountsPage: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** Format: date-time */
+            as_of: string;
+            /** @description Matching accounts within the query's unit limit. */
+            total: number;
+            accounts: components["schemas"]["InsightFunnelAccount"][];
+            /** @description Opaque cursor for the next page in the requested sort order. */
+            next_cursor?: string;
+            /** @description The funnel query reached its unit limit. */
+            truncated: boolean;
+        };
+        InsightDropOffCohortSource: {
+            /** @description Funnel definition with the explicit from and until from its drop-off report. */
+            funnel: components["schemas"]["InsightFunnelRequest"];
+            funnel_name?: string;
+            /** @description One-based step with a following funnel step. */
+            step: number;
+            /** @description An empty string identifies no subsequent event. '(other)' identifies the grouped remainder. */
+            event: string;
+        };
+        InsightSavedAccountCohortRequest: {
+            name: string;
+            source: components["schemas"]["InsightDropOffCohortSource"];
+        };
+        InsightSavedAccountCohort: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            source: components["schemas"]["InsightSavedAccountCohortSource"];
+            /** Format: date-time */
+            captured_at: string;
+            /** @description Number of accounts captured at save time. */
+            accounts: number;
+            /** @description Saved closeout result for a finalized retention follow-up. */
+            retention_follow_up_result?: components["schemas"]["RetentionFollowUpProgress"];
+            /** @description Whether the original retention alert can still be opened. Present for retention follow-ups with a scheduled closeout. */
+            retention_alert_available?: boolean;
+        };
+        InsightSavedAccountCohortSource: {
+            funnel: components["schemas"]["InsightSavedAccountCohortFunnel"];
+            funnel_name?: string;
+            /** @description One-based funnel step or zero for a retention follow-up. */
+            step: number;
+            /** @description Following funnel event when applicable. */
+            event: string | null;
+            fix_validation?: components["schemas"]["InsightFixValidationCohortSource"];
+            retention_follow_up?: components["schemas"]["InsightRetentionFollowUpCohortSource"];
+        };
+        /** @description Funnel used to capture a saved cohort. Steps are empty for follow-up cohorts. */
+        InsightSavedAccountCohortFunnel: {
+            steps: components["schemas"]["InsightStepRequest"][];
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            /** @description Go duration from the first step to the last, 1h to 720h; default 168h. */
+            window?: string;
+            /**
+             * @default customer
+             * @enum {string}
+             */
+            unit?: "customer" | "subject";
+            /** @description flag:KEY or property:KEY. */
+            by?: string;
+            /** @description Live cohort key for an account funnel without a breakdown. */
+            cohort?: string;
+            /** @description A second live cohort evaluated with the same settings as cohort. */
+            comparison_cohort?: string;
+        };
+        InsightRetentionFollowUpCohortSource: {
+            report_key: string;
+            report_name: string;
+            /** Format: uuid */
+            alert_id: string;
+            /** Format: date-time */
+            alert_at: string;
+            segment_index: number;
+            segment_property: string;
+            /** @enum {string} */
+            segment_kind: "value" | "missing" | "other";
+            segment_value?: string;
+            return_step: components["schemas"]["InsightStepRequest"];
+            follow_up_days: number;
+            /** @description Optional return rate target fixed when the cohort is saved. One basis point is 0.01 percentage points. */
+            target_return_rate_bps?: number;
+            /** @description Whether the follow-up sends a notification to the source alert's channels if its target is missed. */
+            notify_if_target_missed?: boolean;
+        };
+        /** @description Saved fix comparison behind this cohort. The parent funnel range contains the post-fix entry window. */
+        InsightFixValidationCohortSource: {
+            /** Format: uuid */
+            review_id: string;
+            /** Format: uuid */
+            recovery_id: string;
+            /** Format: uuid */
+            activation_id: string;
+            /** Format: uuid */
+            release_id?: string;
+            segment: components["schemas"]["InsightFunnelSegmentFilter"];
+            /**
+             * Format: date-time
+             * @description Saved comparison cutoff after the conversion window.
+             */
+            observation_until: string;
+        };
+        InsightSavedAccountCohortList: {
+            cohorts: components["schemas"]["InsightSavedAccountCohort"][];
+        };
+        InsightFunnelDropOffRequest: {
+            funnel: components["schemas"]["InsightFunnelRequest"];
+            /** @description One-based funnel step with a following step. */
+            step: number;
+            /** @description Event key from a returned path. An empty string selects accounts without a subsequent event. Omit to request the summary alone. */
+            accounts_for?: string;
+            /**
+             * Format: uuid
+             * @description Account cursor for the requested path.
+             */
+            after?: string;
+        };
+        InsightFunnelDropOffPath: {
+            /** @description Event name. An empty string represents no subsequent event and '(other)' represents the remaining event names. */
+            event: string;
+            accounts: number;
+        };
+        ReleaseRecovery: {
+            /**
+             * Format: uuid
+             * @description Fixed cohort ID.
+             */
+            id: string;
+            /** Format: uuid */
+            review_id: string;
+            name: string;
+            /** Format: date-time */
+            captured_at: string;
+            /** @description Number of accounts captured in the fixed cohort. */
+            accounts: number;
+            /** @description Captured next-event path. */
+            path: string;
+            /** @description One-based step before the missed step. */
+            step: number;
+            /** @description Event on the missed step of the original saved funnel. */
+            recovery_event: string;
+            segment_index?: number;
+            fix?: components["schemas"]["ProjectReleaseActivation"];
+            validation?: components["schemas"]["ReleaseRecoveryValidation"];
+            validation_target?: components["schemas"]["ReleaseRecoveryValidationTarget"];
+            validation_assessment?: components["schemas"]["ReleaseRecoveryValidationAssessment"];
+            /**
+             * @description Full entry days per period for the selected fix.
+             * @enum {integer}
+             */
+            validation_window_days?: 1 | 3 | 7;
+        };
+        ReleaseRecoveryList: {
+            recoveries: components["schemas"]["ReleaseRecovery"][];
+        };
+        ReleaseRecoveryDetail: components["schemas"]["ReleaseRecovery"] & {
+            progress?: components["schemas"]["ReleaseRecoveryProgress"];
+            validation_schedule?: components["schemas"]["ReleaseRecoveryValidationSchedule"];
+            validation_setup?: components["schemas"]["ReleaseRecoveryValidationSetup"];
+            /** @description Completed comparisons for earlier fixes, newest first by save time. */
+            validation_history?: components["schemas"]["ReleaseRecoveryValidationHistoryEntry"][];
+            /** @description Capture status for scheduled retention comparisons on the current fix and previous fixes. */
+            retention_captures?: components["schemas"]["ReleaseRetentionCapture"][];
+        };
+        ReleaseRecoveryValidationHistoryEntry: {
+            /**
+             * Format: uuid
+             * @description The fix release activation measured by this comparison.
+             */
+            activation_id: string;
+            /**
+             * @description Full entry days in each period.
+             * @enum {integer}
+             */
+            window_days: 1 | 3 | 7;
+            validation: components["schemas"]["ReleaseRecoveryValidation"];
+            target?: components["schemas"]["ReleaseRecoveryValidationTarget"];
+            assessment?: components["schemas"]["ReleaseRecoveryValidationAssessment"];
+        };
+        ReleaseRecoveryValidationSetup: {
+            /**
+             * @description Selected window for this activation or one day by default.
+             * @enum {integer}
+             */
+            window_days: 1 | 3 | 7;
+            /** @description A saved comparison locks the window and target for this activation. */
+            locked: boolean;
+            target?: components["schemas"]["ReleaseRecoveryValidationTarget"];
+            options: components["schemas"]["ReleaseRecoveryValidationOption"][];
+        };
+        ReleaseRecoveryValidationOption: {
+            /** @enum {integer} */
+            days: 1 | 3 | 7;
+            /**
+             * Format: date-time
+             * @description Earliest time both comparison periods have a complete conversion window.
+             */
+            ready_at: string;
+            /** @description Retained events support the full comparison at the later of now and ready_at. */
+            available: boolean;
+        };
+        ReleaseRecoveryValidationTarget: {
+            /** @description Target reduction in basis points. 500 means five percentage points. */
+            drop_off_reduction_bps: number;
+            /** @description Minimum accounts reaching the measured step in each comparison period. */
+            min_accounts: number;
+        };
+        ReleaseRecoveryValidationAssessment: {
+            /** @enum {string} */
+            status: "target_met" | "target_missed" | "insufficient_data";
+            /** @description Before minus after drop-off rate in percentage points when both rates are defined. */
+            observed_reduction_pp?: number;
+        };
+        ReleaseRecoveryValidationSchedule: {
+            /** @enum {string} */
+            status: "scheduled" | "ready" | "unavailable";
+            /**
+             * Format: date-time
+             * @description Earliest time the post-fix conversion window is complete.
+             */
+            ready_at?: string;
+            /** @description Reason a scheduled comparison could not finish. */
+            reason?: string;
+        };
+        ReleaseRecoveryRetentionEvidence: {
+            /** Format: uuid */
+            release_id?: string;
+            segment: components["schemas"]["InsightFunnelSegmentFilter"];
+            /** @description Drop-off path from the saved validation. An empty string means no following event. */
+            path: string;
+            return: components["schemas"]["InsightStepRequest"];
+            /** @enum {integer} */
+            follow_up_days: 1 | 3 | 7;
+            /** Format: date-time */
+            as_of: string;
+            before: components["schemas"]["ReleaseRecoveryRetentionGroup"];
+            after: components["schemas"]["ReleaseRecoveryRetentionGroup"];
+            /** @description Affected accounts present in both groups. */
+            overlap: number;
+            /** @description After minus before in percentage points once both groups have complete follow-up and a rate. */
+            gap_pp?: number;
+            /** @description At least one pre-fix follow-up window reaches the fix activation. */
+            before_crosses_fix: boolean;
+            /** @description Indicates that the baseline entry window allows every baseline account to complete follow-up before activation. Earlier snapshots may omit this field. */
+            full_pre_fix_baseline?: boolean;
+        };
+        ReleaseRecoveryValidationRetention: components["schemas"]["ReleaseRecoveryRetentionEvidence"] & {
+            /** @description A page of overlapping accounts in customer ID order. */
+            overlap_accounts: components["schemas"]["ReleaseRecoveryOverlapAccount"][];
+            /**
+             * Format: uuid
+             * @description Cursor for the next page when more overlapping accounts exist.
+             */
+            next_overlap_cursor?: string;
+            /** @description Present when the aggregate can be saved. */
+            save_hash?: string;
+            /**
+             * Format: date-time
+             * @description Capture time when this segment and duration already have a saved comparison.
+             */
+            captured_at?: string;
+            /** @description The existing snapshot used different baseline entry dates from the live comparison. */
+            saved_baseline_differs?: boolean;
+        };
+        ReleaseRecoveryRetentionSnapshot: components["schemas"]["ReleaseRecoveryRetentionEvidence"] & {
+            /** Format: date-time */
+            captured_at: string;
+            target?: components["schemas"]["ReleaseRetentionTarget"];
+            assessment?: components["schemas"]["ReleaseRetentionAssessment"];
+        };
+        ReleaseRecoveryOverlapAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+        };
+        ReleaseRecoveryRetentionGroup: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** @description Accounts that followed the path in the entry window. */
+            affected: number;
+            /** @description Affected accounts with a completed follow-up window. */
+            eligible: number;
+            /** @description Eligible accounts that matched the return step during follow-up. */
+            returned: number;
+            /** @description Share of eligible accounts that returned. Omitted when no account is eligible. */
+            rate?: number;
+        };
+        ReleaseRecoveryValidation: {
+            /**
+             * Format: uuid
+             * @description Release selected as the fix when this comparison was saved. Older evidence may retain only the activation ID.
+             */
+            release_id?: string;
+            before: components["schemas"]["ReleaseRecoveryValidationPeriod"];
+            after: components["schemas"]["ReleaseRecoveryValidationPeriod"];
+            /** Format: date-time */
+            observation_until: string;
+            /** Format: date-time */
+            saved_at: string;
+            overlapping_release?: components["schemas"]["ProjectReleaseActivation"];
+            segments?: components["schemas"]["ReleaseRecoveryValidationSegments"];
+            /** @description Saved aggregate retention comparisons keyed by segment index and then follow-up days. */
+            retention_snapshots?: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["ReleaseRecoveryRetentionSnapshot"];
+                };
+            };
+        };
+        ReleaseRecoveryValidationSegments: {
+            /** @description Entry event property used by the saved release review. */
+            property: string;
+            /** @description Segments ordered by largest increase in drop-off first. Segments missing a rate follow the measured changes. */
+            rows: components["schemas"]["ReleaseRecoveryValidationSegment"][];
+        };
+        ReleaseRecoveryValidationSegment: {
+            filter: components["schemas"]["InsightFunnelSegmentFilter"];
+            before: components["schemas"]["ReleaseRecoveryValidationSegmentCounts"];
+            after: components["schemas"]["ReleaseRecoveryValidationSegmentCounts"];
+            /** @description After minus before drop-off rate in percentage points when both rates are defined. Positive values indicate increased drop-off. */
+            drop_off_change_pp?: number;
+        };
+        ReleaseRecoveryValidationSegmentCounts: {
+            /** @description Accounts that reached the measured step in this segment. */
+            reached_step: number;
+            /** @description Accounts whose next event matched the original drop-off path. */
+            hit_path: number;
+        };
+        ReleaseRecoveryValidationPeriod: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            entrants: number;
+            /** @description Accounts that reached the step before the one they missed. */
+            reached_step: number;
+            /** @description Accounts that completed the missed step in the conversion window. */
+            completed: number;
+            /** @description Accounts whose next event matched the original drop-off path. */
+            hit_path: number;
+        };
+        ReleaseRecoveryProgress: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the seven-day recovery window.
+             */
+            until: string;
+            /** Format: date-time */
+            observed_until: string;
+            /** @enum {string} */
+            status: "tracking" | "complete" | "expired";
+            counts?: components["schemas"]["ReleaseRecoveryCounts"];
+            /**
+             * Format: date-time
+             * @description When the final counts were saved.
+             */
+            finalized_at?: string;
+            /** @description Final share of available accounts that recovered. */
+            recovery_rate?: number;
+            /** @description Whether the account drill-down can still be computed from retained activity after closeout. */
+            accounts_available?: boolean;
+        };
+        ReleaseRecoveryAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+            /**
+             * Format: date-time
+             * @description First completion matching the missed step during the observed window.
+             */
+            recovered_at?: string;
+        };
+        ReleaseRecoveryAccountsPage: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive observation cutoff.
+             */
+            until: string;
+            total: number;
+            accounts: components["schemas"]["ReleaseRecoveryAccount"][];
+            /**
+             * Format: uuid
+             * @description Pass as after to read the next page.
+             */
+            next_cursor?: string;
+        };
+        ReleaseRecoveryCounts: {
+            /** @description Fixed cohort members who completed the missed event in the observed window. */
+            recovered: number;
+            /** @description Available members with no matching event in the observed window. */
+            remaining: number;
+            /** @description Members removed since capture. */
+            unavailable: number;
+        };
+        InsightFunnelDropOffResult: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Funnel entry range end and the observation cutoff used for drop-off paths.
+             */
+            until: string;
+            /** @description Accounts that missed the next step by the end of their conversion window. */
+            total: number;
+            /** @description Accounts that had yet to reach the next step and still had time left in their conversion window. */
+            open_windows: number;
+            truncated: boolean;
+            paths: components["schemas"]["InsightFunnelDropOffPath"][];
+            account_page?: components["schemas"]["InsightFunnelAccountsPage"];
+        };
+        InsightFunnelFollowingEvent: {
+            event: string;
+            /** Format: date-time */
+            at: string;
+        };
+        AnalyticsReleaseReviewRequest: {
+            flag: string;
+            /** Format: int64 */
+            config_version: number;
+            report_key: string;
+            /**
+             * @description Defaults to funnel when omitted.
+             * @enum {string}
+             */
+            kind?: "funnel" | "retention";
+        };
+        FunnelReleaseMonitorSettings: {
+            /** @description Key of the saved production funnel. */
+            report_key: string;
+            /**
+             * Format: uuid
+             * @description Notification channel owned by the account.
+             */
+            channel_id: string;
+            /** @description Absolute conversion-rate drop needed to notify. */
+            threshold: number;
+            /** @description Required entrants in each one-day period. */
+            min_entrants: number;
+        };
+        FunnelReleaseMonitor: components["schemas"]["FunnelReleaseMonitorSettings"] & {
+            /**
+             * Format: date-time
+             * @description Only activations at or after this time are checked.
+             */
+            started_at: string;
+        };
+        FunnelReleaseMonitorResponse: {
+            monitor: components["schemas"]["FunnelReleaseMonitor"] | null;
+        };
+        AnalyticsReleaseReviewSummary: {
+            /** Format: uuid */
+            id: string;
+            flag: string;
+            /** Format: int64 */
+            config_version: number;
+            report_name: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * @description Older funnel reviews may omit the kind.
+             * @enum {string}
+             */
+            kind?: "funnel" | "retention" | "funnel_release_comparison";
+            /**
+             * Format: uuid
+             * @description Release ID for a saved deployment comparison.
+             */
+            release_id?: string;
+        };
+        AnalyticsReleaseReview: components["schemas"]["AnalyticsReleaseReviewSummary"] & {
+            report_key: string;
+            /** Format: date-time */
+            requested_from: string;
+            query?: components["schemas"]["InsightFunnelRequest"];
+            funnel?: components["schemas"]["InsightFunnel"];
+            requests?: components["schemas"]["InsightRequests"];
+            retention?: components["schemas"]["RetentionReleaseEvidence"];
+            release_comparison?: components["schemas"]["FunnelReleaseComparisonEvidence"];
+        };
+        RetentionReleaseEvidence: {
+            query: components["schemas"]["InsightRetentionRequest"];
+            result: components["schemas"]["InsightRetention"];
+        };
+        RetentionReleaseAccountsRequest: {
+            /** @description Flag variant row from this review. */
+            breakdown: string;
+            /** @enum {string} */
+            outcome: "returned" | "missed";
+            /**
+             * Format: uuid
+             * @description Cursor from the previous page.
+             */
+            after?: string;
+        };
+        AnalyticsReleaseReviewList: {
+            reviews: components["schemas"]["AnalyticsReleaseReviewSummary"][];
+        };
+        /** @description A funnel query. */
+        InsightFunnelRequest: {
+            steps: components["schemas"]["InsightStepRequest"][];
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            /** @description Go duration from the first step to the last, 1h to 720h; default 168h. */
+            window?: string;
+            /**
+             * @default customer
+             * @enum {string}
+             */
+            unit?: "customer" | "subject";
+            /** @description flag:KEY or property:KEY. */
+            by?: string;
+            /** @description Live cohort key for an account funnel without a breakdown. */
+            cohort?: string;
+            /** @description A second live cohort evaluated with the same settings as cohort. */
+            comparison_cohort?: string;
+        };
+        InsightFunnelPeriodRequest: {
+            /** @description Steps, filters, conversion window, and optional single live cohort. The server supplies the entry dates. */
+            funnel: components["schemas"]["InsightFunnelRequest"];
+            /** @description Requested entry days per period. */
+            range_days: number;
+            /** @description Optional event property on the matched entry event. */
+            segment_property?: string;
+        };
+        InsightFunnelPeriodComparison: {
+            current: components["schemas"]["InsightFunnel"];
+            previous: components["schemas"]["InsightFunnel"];
+            /** @description Effective entry days per period after applying retention. */
+            range_days: number;
+            requested_range_days: number;
+            segments?: components["schemas"]["InsightFunnelPeriodSegments"];
+        };
+        /** @description Fully observed funnel entry periods on each side of a captured release. */
+        InsightFunnelReleaseComparison: {
+            activation: components["schemas"]["ProjectReleaseActivation"];
+            comparison: components["schemas"]["InsightFunnelPeriodComparison"];
+            /**
+             * Format: date-time
+             * @description Latest conversion deadline in the after period (exclusive).
+             */
+            observation_until: string;
+            /** @description The latest other release recorded within the observed periods and their conversion windows. */
+            overlapping_release?: components["schemas"]["ProjectReleaseActivation"];
+        };
+        /** @description An exact before-and-after funnel comparison observed at a fixed time. */
+        FunnelReleaseComparisonEvidence: components["schemas"]["InsightFunnelReleaseComparison"] & {
+            /** Format: date-time */
+            evaluated_at: string;
+        };
+        FunnelReleaseComparisonPreview: components["schemas"]["FunnelReleaseComparisonEvidence"] & {
+            /** @description Server-signed capture to submit when saving these results. */
+            save_token?: string;
+        };
+        FunnelReleaseComparisonPending: {
+            /**
+             * Format: date-time
+             * @description When the first full entry day after the release will finish its conversion window.
+             */
+            ready_at: string;
+        };
+        InsightFunnelPeriodSegments: {
+            property: string;
+            rows: components["schemas"]["InsightFunnelPeriodSegment"][];
+            impact?: components["schemas"]["InsightFunnelSegmentImpact"];
+        };
+        InsightFunnelPeriodSegment: {
+            filter: components["schemas"]["InsightFunnelSegmentFilter"];
+            current: components["schemas"]["InsightFunnelPeriodSegmentCounts"];
+            previous: components["schemas"]["InsightFunnelPeriodSegmentCounts"];
+            impact?: components["schemas"]["InsightFunnelSegmentImpact"];
+        };
+        InsightFunnelPeriodSegmentCounts: {
+            /** Format: int64 */
+            entrants: number;
+            /** Format: int64 */
+            converted: number;
+        };
+        /** @description Conversion contribution and its two effects as fractions, available with complete data and entrants in both periods. */
+        InsightFunnelSegmentImpact: {
+            /** Format: double */
+            contribution: number;
+            /** Format: double */
+            conversion_rate_effect: number;
+            /** Format: double */
+            entrant_mix_effect: number;
+        };
+        /** @description Selects the returned segment using the same property on the matched funnel entry event. */
+        InsightFunnelSegmentFilter: {
+            property: string;
+            /** @enum {string} */
+            kind: "value" | "missing" | "other";
+            /** @description Exact value for the value kind. */
+            value?: string;
+            /** @description Explicit segment values excluded from the other bucket. */
+            exclude_values?: string[];
+        };
+        /** @description Elapsed time from the preceding matched step among units that completed both steps. */
+        InsightFunnelStepTiming: {
+            /** Format: int64 */
+            samples: number;
+            /**
+             * Format: double
+             * @description Median elapsed time in milliseconds.
+             */
+            p50_ms: number;
+            /**
+             * Format: double
+             * @description Nearest-rank 90th percentile in milliseconds.
+             */
+            p90_ms: number;
+        };
+        /** @description Units and conversion of one funnel step. */
+        InsightFunnelStep: {
+            event: string;
+            /** Format: int64 */
+            units: number;
+            /** Format: double */
+            conversion_from_first: number;
+            /** Format: double */
+            conversion_from_previous: number;
+            timing?: components["schemas"]["InsightFunnelStepTiming"];
+        };
+        /** @description A funnel for one breakdown value. */
+        InsightFunnelBreakdown: {
+            value: string;
+            steps: components["schemas"]["InsightFunnelStep"][];
+        };
+        /** @description A funnel result with its optional live cohort comparison. */
+        InsightFunnel: {
+            /** @enum {string} */
+            unit: "customer" | "subject";
+            window: string;
+            by?: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            steps: components["schemas"]["InsightFunnelStep"][];
+            breakdowns?: components["schemas"]["InsightFunnelBreakdown"][];
+            /** @description The query or primary live cohort reached its account limit. */
+            truncated: boolean;
+            cohort?: components["schemas"]["InsightTrendCohort"];
+            comparison?: components["schemas"]["InsightFunnelCohortComparison"];
+        };
+        /** @description Funnel steps for the second live cohort. */
+        InsightFunnelCohortComparison: {
+            cohort: components["schemas"]["InsightTrendCohort"];
+            steps: components["schemas"]["InsightFunnelStep"][];
+            /** @description The query or second live cohort reached its account limit. */
+            truncated: boolean;
+        };
+        InsightRetentionComparisonRequest: {
+            /** @description Account retention settings with cohort_id set to the primary saved cohort. */
+            retention: components["schemas"]["InsightRetentionRequest"];
+            /**
+             * Format: uuid
+             * @description A different saved account cohort in the same environment.
+             */
+            baseline_cohort_id: string;
+        };
+        InsightRetentionComparison: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /**
+             * Format: date-time
+             * @description Shared cutoff for completed return periods.
+             */
+            as_of: string;
+            /** @enum {string} */
+            period: "day" | "week";
+            periods: number;
+            primary: components["schemas"]["InsightRetentionRow"];
+            baseline: components["schemas"]["InsightRetentionRow"];
+            primary_cohort?: components["schemas"]["InsightTrendCohort"];
+            baseline_cohort?: components["schemas"]["InsightTrendCohort"];
+            /** @description Either cohort or query reached its account limit. */
+            truncated: boolean;
+        };
+        InsightRetentionAccountsRequest: {
+            retention: components["schemas"]["InsightRetentionRequest"];
+            /**
+             * Format: date-time
+             * @description Optional cutoff for completed return periods from the report.
+             */
+            as_of?: string;
+            /** @description One-based return period. */
+            period: number;
+            /**
+             * Format: date-time
+             * @description UTC cohort start. Select either a cohort or a breakdown.
+             */
+            cohort_start?: string;
+            /** @description Value from the retention report's breakdown row. */
+            breakdown?: string;
+            /** @enum {string} */
+            outcome: "returned" | "missed";
+            /**
+             * Format: date-time
+             * @description Membership timestamp of the single live cohort selected for this cell.
+             */
+            cohort_refreshed_at?: string;
+            /**
+             * Format: uuid
+             * @description The next cursor from the preceding page of the same query.
+             */
+            after?: string;
+        };
+        InsightRetentionAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+            /** Format: date-time */
+            first_at: string;
+            /**
+             * Format: date-time
+             * @description Inclusive start of this account's return period.
+             */
+            period_from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of this account's return period.
+             */
+            period_until: string;
+            /**
+             * Format: date-time
+             * @description Earliest qualifying return in the completed period.
+             */
+            return_at?: string;
+        };
+        InsightRetentionAccountsPage: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            /** @description Accounts whose return period has ended. */
+            eligible: number;
+            /** @description Eligible accounts with at least one qualifying return. */
+            returned: number;
+            accounts: components["schemas"]["InsightRetentionAccount"][];
+            /** Format: uuid */
+            next_cursor?: string;
+            /** @description The retention query reached its unit limit. */
+            truncated: boolean;
+        };
+        /** @description A retention query. */
+        InsightRetentionRequest: {
+            start: components["schemas"]["InsightStepRequest"];
+            return: components["schemas"]["InsightStepRequest"];
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+            /**
+             * @default day
+             * @enum {string}
+             */
+            period?: "day" | "week";
+            periods?: number;
+            /**
+             * @default customer
+             * @enum {string}
+             */
+            unit?: "customer" | "subject";
+            /** @description Split cohorts by flag:KEY or property:KEY. */
+            by?: string;
+            /**
+             * Format: uuid
+             * @description Restrict account retention to a saved cohort in this environment.
+             */
+            cohort_id?: string;
+            /** @description Environment live cohort key for account retention without a saved cohort or breakdown. */
+            cohort?: string;
+            /** @description A distinct live cohort evaluated with the same events and completed-period cutoff. */
+            comparison_cohort?: string;
+        };
+        /** @description A retention cohort, breakdown value or the overall row. */
+        InsightRetentionRow: {
+            /**
+             * Format: date-time
+             * @description Cohort start; absent on the overall and breakdown rows.
+             */
+            start?: string;
+            /** @description Breakdown value. */
+            value?: string;
+            /** Format: int64 */
+            units: number;
+            /** @description Units whose period k has ended (index k-1). */
+            eligible: number[];
+            returned: number[];
+            rates: number[];
+        };
+        /** @description A retention result. */
+        InsightRetention: {
+            /** @enum {string} */
+            unit: "customer" | "subject";
+            /** @enum {string} */
+            period: "day" | "week";
+            periods: number;
+            by?: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            overall: components["schemas"]["InsightRetentionRow"];
+            cohorts: components["schemas"]["InsightRetentionRow"][];
+            breakdowns?: components["schemas"]["InsightRetentionRow"][];
+            truncated: boolean;
+            /**
+             * Format: date-time
+             * @description Completed-period cutoff used by the live cohort report.
+             */
+            as_of?: string;
+            cohort?: components["schemas"]["InsightTrendCohort"];
+            comparison?: components["schemas"]["InsightRetentionComparison"];
+        };
+        /** @description Request telemetry for one value of a flag. */
+        InsightRequestVariant: {
+            value: string;
+            /** Format: int64 */
+            requests: number;
+            /** Format: int64 */
+            server_errors: number;
+            /** Format: double */
+            server_error_rate: number;
+            /** Format: int64 */
+            p95_ms: number;
+        };
+        /** @description A cohort to save. did: customers that sent the event at least min_count times in the last within_days days; did_not: customers active in the last 30 days that did not send it; funnel: customers that completed the steps within the window, starting in the last within_days days. */
+        InsightCohortRequest: {
+            /** @description Cohort key, used in gregale.cohort rule conditions. */
+            key: string;
+            /** @enum {string} */
+            kind: "did" | "did_not" | "funnel";
+            /** @description The event for did and did_not. */
+            event?: string;
+            /** @description Property values the did or did_not event must carry. */
+            where?: {
+                [key: string]: string;
+            };
+            /** @description Look-back in days, at most the plan's analytics retention. */
+            within_days: number;
+            /** @description did: minimum events (default 1). */
+            min_count?: number;
+            /** @description The funnel's steps. */
+            steps?: components["schemas"]["InsightStepRequest"][];
+            /** @description funnel: Go duration from the first step to the last, 1h to 720h. */
+            window?: string;
+        };
+        /** @description A saved cohort and its last refresh. */
+        InsightCohort: components["schemas"]["InsightCohortRequest"] & {
+            /** @description Customers in the cohort after the last refresh. */
+            members: number;
+            /** @description More customers matched than max_members; the lowest customer IDs were kept. */
+            truncated: boolean;
+            /** @description The plan's member bound. */
+            max_members: number;
+            /** Format: date-time */
+            refreshed_at?: string;
+            /** Format: date-time */
+            refresh_requested_at: string;
+            /** @description Why the last refresh failed; the previous members are kept. */
+            refresh_error?: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        /** @description An environment's cohorts. */
+        InsightCohortList: {
+            cohorts: components["schemas"]["InsightCohort"][];
+        };
+        /** @description Request telemetry by flag value. */
+        InsightRequests: {
+            flag: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            variants: components["schemas"]["InsightRequestVariant"][];
+        };
+        /** @description A saved events insight: the event series query and the measure its value totals. */
+        InsightEventsQuery: {
+            event: string;
+            where?: {
+                [key: string]: string;
+            };
+            /**
+             * @description Weekly buckets require trend.
+             * @default day
+             * @enum {string}
+             */
+            interval?: "day" | "hour" | "week";
+            /**
+             * @default customer
+             * @enum {string}
+             */
+            unit?: "customer" | "subject";
+            /** @description Breakdown of the series: flag:KEY or property:KEY. */
+            by?: string;
+            /**
+             * @description What the insight's value totals.
+             * @default events
+             * @enum {string}
+             */
+            measure?: "events" | "value";
+            trend?: components["schemas"]["InsightTrendSettings"];
+        };
+        /** @description Materialized live cohort membership used by the report. */
+        InsightTrendCohort: {
+            key: string;
+            members: number;
+            truncated: boolean;
+            /** Format: date-time */
+            refreshed_at: string;
+        };
+        /** @description Display settings for a saved account trend with UTC calendar buckets. */
+        InsightTrendSettings: {
+            /**
+             * @description Total events, unique accounts, percentage of current cohort members by bucket, or the first event count divided by the second by bucket.
+             * @enum {string}
+             */
+            metric: "events" | "units" | "cohort_percent" | "event_ratio";
+            property?: string;
+            /** @description Literal values to plot for the property. */
+            values?: string[];
+            /** @description Live cohort key in the report environment. */
+            cohort?: string;
+            /** @description A distinct live cohort to compare using units or cohort_percent. */
+            comparison_cohort?: string;
+            /** @description A second event to chart or use as the denominator of an event ratio. */
+            comparison_event?: string;
+            /** @description Compare the two last equal windows of complete UTC buckets for one population. */
+            compare_previous_period?: boolean;
+        };
+        InsightTrendReleaseRequest: {
+            /**
+             * Format: uuid
+             * @description ID of the recorded project release activation.
+             */
+            activation: string;
+            event: string;
+            comparison_event?: string;
+            cohort?: string;
+            comparison_cohort?: string;
+            /** @description Exact matches applied to both windows and all series. */
+            where?: {
+                [key: string]: string;
+            };
+        };
+        InsightTrendReleaseComparison: {
+            activation: components["schemas"]["ProjectReleaseActivation"];
+            before: components["schemas"]["InsightTrendPeriodSeries"];
+            after: components["schemas"]["InsightTrendPeriodSeries"];
+        };
+        /** @description A trend over the most recent complete UTC buckets and the equally long window immediately before them. */
+        InsightTrendPeriodRequest: {
+            event: string;
+            /** @description Exact string matches on event properties. Every key must match on each compared series. */
+            where?: {
+                [key: string]: string;
+            };
+            comparison_event?: string;
+            cohort?: string;
+            /**
+             * @default day
+             * @enum {string}
+             */
+            interval?: "day" | "week";
+            /** @description Requested lookback for each window. */
+            range_days: number;
+        };
+        InsightTrendPeriodSeries: {
+            events: components["schemas"]["InsightEventSeries"];
+            comparison_events?: components["schemas"]["InsightEventSeries"];
+        };
+        InsightTrendPeriodComparison: {
+            current: components["schemas"]["InsightTrendPeriodSeries"];
+            previous: components["schemas"]["InsightTrendPeriodSeries"];
+            /** @description Number of complete buckets in each window. */
+            buckets: number;
+            requested_buckets: number;
+        };
+        /** @description Two distinct events with a shared date range, UTC interval and optional live cohort. */
+        InsightTrendEventPairRequest: {
+            /** @description First event and numerator in ratio reports. */
+            event: string;
+            /** @description Exact string matches on event properties. Every key must match on each compared series. */
+            where?: {
+                [key: string]: string;
+            };
+            /** @description Second event and denominator in ratio reports. */
+            comparison_event: string;
+            /**
+             * @default day
+             * @enum {string}
+             */
+            interval?: "day" | "week";
+            /** @description A single live cohort applied to both event series. */
+            cohort?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+        };
+        InsightTrendComparisonRequest: {
+            event: string;
+            /** @description Exact string matches on event properties. Every key must match on each compared series. */
+            where?: {
+                [key: string]: string;
+            };
+            cohort: string;
+            comparison_cohort: string;
+            /**
+             * @default day
+             * @enum {string}
+             */
+            interval?: "day" | "week";
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            until?: string;
+        };
+        InsightTrendComparison: {
+            primary: components["schemas"]["InsightEventSeries"];
+            comparison: components["schemas"]["InsightEventSeries"];
+        };
+        SavedInsightChannel: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "slack" | "pagerduty" | "email";
+        };
+        FunnelAlertHistoryEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            transition: "fired" | "recovered";
+            /**
+             * Format: double
+             * @description Previous conversion minus current conversion as a fraction.
+             */
+            drop: number;
+        };
+        /** @description The most recent release activations and rollbacks captured for the comparison window, in chronological order. */
+        FunnelAlertReleaseTimeline: {
+            /**
+             * Format: date-time
+             * @description Start of the previous entry period (inclusive).
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description End of the latest conversion window (exclusive).
+             */
+            until: string;
+            activations: components["schemas"]["ProjectReleaseActivation"][];
+            /** @description More release changes were recorded within the window. */
+            truncated: boolean;
+        };
+        /** @description The saved comparison and alert rule evaluated at a transition. */
+        FunnelAlertSnapshot: components["schemas"]["FunnelAlertHistoryEntry"] & {
+            report_name: string;
+            alert: components["schemas"]["SavedInsightAlert"];
+            funnel: components["schemas"]["InsightFunnelRequest"];
+            comparison: components["schemas"]["InsightFunnelPeriodComparison"];
+            release_timeline?: components["schemas"]["FunnelAlertReleaseTimeline"];
+        };
+        FunnelAlertHistoryPage: {
+            entries: components["schemas"]["FunnelAlertHistoryEntry"][];
+            /**
+             * Format: uuid
+             * @description Pass as before to fetch the next page.
+             */
+            next_cursor?: string;
+        };
+        RetentionAlertCohort: {
+            /**
+             * Format: date-time
+             * @description Inclusive UTC entry start.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive UTC entry end.
+             */
+            until: string;
+            eligible: number;
+            returned: number;
+            rate: number;
+        };
+        RetentionAlertSnapshot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            transition?: "fired";
+            report_name: string;
+            alert: components["schemas"]["SavedInsightAlert"];
+            /** @enum {string} */
+            unit: "customer" | "subject";
+            /** @enum {string} */
+            period: "day" | "week";
+            /** @description The numbered retention day or week evaluated. */
+            checkpoint: number;
+            current: components["schemas"]["RetentionAlertCohort"];
+            previous: components["schemas"]["RetentionAlertCohort"];
+            /** @description Previous retention rate minus current rate. */
+            drop: number;
+            segments?: components["schemas"]["RetentionAlertSegments"];
+            /** @description Whether missed accounts were saved for the latest cohort's segments. */
+            missed_accounts_captured?: boolean;
+            return_step?: components["schemas"]["InsightStepRequest"];
+            follow_ups?: components["schemas"]["RetentionAlertFollowUp"][];
+            /** @description Whether the source retention report has channels configured for alerts. */
+            can_notify_missed_target?: boolean;
+        };
+        /** @description A saved follow-up cohort linked to this alert, with its result when closeout has finished. */
+        RetentionAlertFollowUp: {
+            /** Format: uuid */
+            cohort_id: string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the follow-up window.
+             */
+            until: string;
+            /** @description Optional return rate target in basis points. */
+            target_return_rate_bps?: number;
+            result?: components["schemas"]["RetentionFollowUpProgress"];
+            /** @description Earlier finalized follow-ups for this report with the same segment, return event and filters, and window length. Most recent first. */
+            earlier_follow_ups?: components["schemas"]["RetentionFollowUpBaseline"][];
+            /** @description Later finalized follow-ups for this report with the same segment, return event and filters, and window length. Earliest first. */
+            later_follow_ups?: components["schemas"]["RetentionFollowUpBaseline"][];
+        };
+        RetentionFollowUpBaseline: {
+            /** Format: uuid */
+            cohort_id: string;
+            name: string;
+            result: components["schemas"]["RetentionFollowUpProgress"];
+        };
+        RetentionFollowUpProgress: {
+            /**
+             * Format: date-time
+             * @description Inclusive start at the time the alert fired.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the follow-up window.
+             */
+            until: string;
+            /** Format: date-time */
+            observed_until: string;
+            /** @enum {string} */
+            status: "observing" | "complete" | "unavailable";
+            /** @description Accounts captured when the cohort was saved. */
+            accounts: number;
+            /** @description Saved accounts still available for measurement. */
+            available?: number;
+            /** @description Unique saved accounts that matched the original return event in the window. */
+            returned?: number;
+            /**
+             * Format: date-time
+             * @description When the worker saved the immutable closeout result.
+             */
+            finalized_at?: string;
+            /** @description Optional return rate target in basis points. */
+            target_return_rate_bps?: number;
+            /**
+             * @description Assessment against the original cohort size. Present after a follow-up with a target closes.
+             * @enum {string}
+             */
+            target_verdict?: "target_met" | "target_missed" | "unavailable";
+        };
+        RetentionAlertAccount: {
+            /** Format: uuid */
+            customer_id: string;
+            name?: string;
+            external_ref?: string;
+        };
+        RetentionAlertAccountsPage: {
+            /**
+             * Format: date-time
+             * @description Inclusive start of the latest cohort's checkpoint window.
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive end of the checkpoint window.
+             */
+            until: string;
+            /** @description Number of accounts that missed the checkpoint when the alert fired. */
+            missed: number;
+            /** @description Number of saved accounts still present in the project account directory. */
+            total: number;
+            accounts: components["schemas"]["RetentionAlertAccount"][];
+            /** Format: uuid */
+            next_cursor?: string;
+        };
+        /** @description Entry-event property breakdown saved at the time of the breach. Positive effects add to the overall drop. */
+        RetentionAlertSegments: {
+            property: string;
+            /** @description Fraction of overall retention lost from changes in return rates within segments. */
+            within_segment: number;
+            /** @description Fraction of overall retention lost from changes in the share of eligible units in each segment. */
+            cohort_mix: number;
+            rows: components["schemas"]["RetentionAlertSegment"][];
+        };
+        RetentionAlertSegment: {
+            /** @enum {string} */
+            kind: "value" | "missing" | "other";
+            /** @description The literal entry-event property value for a value row. */
+            value?: string;
+            current: components["schemas"]["RetentionAlertSegmentCounts"];
+            previous: components["schemas"]["RetentionAlertSegmentCounts"];
+            /** @description The segment's contribution to the overall drop as a fraction. */
+            contribution: number;
+            /** @description The contribution from the change in the segment's return rate. */
+            within_segment: number;
+            /** @description The contribution from the change in the segment's share of eligible units. */
+            cohort_mix: number;
+        };
+        RetentionAlertSegmentCounts: {
+            eligible: number;
+            returned: number;
+            /** @description Return rate when the segment has eligible units. */
+            rate?: number;
+        };
+        /** @description Checks a saved insight against a fixed threshold or compares completed periods for funnel conversion or retention. */
+        SavedInsightAlert: {
+            /** @enum {string} */
+            comparison: "gt" | "gte" | "lt" | "lte" | "previous_period_drop" | "retention_period_drop";
+            /**
+             * Format: double
+             * @description Event-ratio, funnel and retention values are fractions. Drop thresholds are positive fractions at most 1, for example 0.05 for a five percentage point drop.
+             */
+            threshold: number;
+            /** @description Required for drop alerts. Minimum entrants per funnel window or eligible units per retention cohort. */
+            min_entrants?: number;
+            /** @description Optional entry event property for segment comparisons captured by funnel and retention drop alerts. */
+            segment_property?: string;
+        };
+        /** @description A saved insight: exactly the query of its kind, without from or until, over the last range_days days. A digest or alert needs at least one notification channel. */
+        SavedInsightRequest: {
+            key: string;
+            /** @description Display name; defaults to the key. */
+            name?: string;
+            /** @enum {string} */
+            kind: "events" | "funnel" | "retention";
+            events?: components["schemas"]["InsightEventsQuery"];
+            funnel?: components["schemas"]["InsightFunnelRequest"];
+            retention?: components["schemas"]["InsightRetentionRequest"];
+            /** @description Requested lookback; default 7 (28 for retention and Trends). Trends may save up to 90 days. Each run respects plan retention. */
+            range_days?: number;
+            /**
+             * @description Send the value to the channels at 08:00 UTC, weekly on Mondays. PagerDuty channels get no digests.
+             * @enum {string}
+             */
+            digest?: "daily" | "weekly";
+            alert?: components["schemas"]["SavedInsightAlert"];
+            /** @description The account's notification channels for digests and alerts. */
+            channel_ids?: string[];
+        };
+        /** @description A saved insight and its last scheduled run. For drop alerts, last_value is the previous rate minus the latest rate, expressed as a fraction. */
+        SavedInsight: components["schemas"]["SavedInsightRequest"] & {
+            /**
+             * @description The alert's state after the last successful scheduled run.
+             * @enum {string}
+             */
+            alert_state: "ok" | "firing";
+            /** Format: double */
+            last_value?: number;
+            /** Format: date-time */
+            last_run_at?: string;
+            last_error?: string;
+            /** Format: date-time */
+            next_digest_at?: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        AnalyticsDashboard: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Ordered keys of saved reports in this environment. */
+            report_keys: string[];
+            /** @description Complete display order when the dashboard contains a saved comparison. */
+            cards?: components["schemas"]["AnalyticsDashboardCard"][];
+            revision: number;
+        };
+        AnalyticsDashboardCard: {
+            report_key: string;
+        } | {
+            fix_retention: components["schemas"]["AnalyticsDashboardFixRetention"];
+        } | {
+            retention_follow_up: components["schemas"]["AnalyticsDashboardRetentionFollowUp"];
+        } | {
+            retention_recovery_trend: components["schemas"]["AnalyticsDashboardRetentionRecoveryTrend"];
+        };
+        AnalyticsDashboardFixRetention: {
+            /** Format: uuid */
+            review: string;
+            /** Format: uuid */
+            recovery: string;
+            /** Format: uuid */
+            activation: string;
+            segment: number;
+            /** @enum {integer} */
+            follow_up_days: 1 | 3 | 7;
+        };
+        AnalyticsDashboardRetentionFollowUp: {
+            report_key: string;
+            /** Format: uuid */
+            alert_id: string;
+            /**
+             * Format: uuid
+             * @description Finalized follow-up associated with the source alert.
+             */
+            cohort_id: string;
+            /**
+             * Format: uuid
+             * @description Earlier finalized follow-up used for comparison.
+             */
+            baseline_cohort_id: string;
+        };
+        AnalyticsDashboardRetentionRecoveryTrend: {
+            report_key: string;
+            /** Format: uuid */
+            alert_id: string;
+            /**
+             * Format: uuid
+             * @description Finalized follow-up that defines the matching series.
+             */
+            cohort_id: string;
+        };
+        AnalyticsDashboardList: {
+            dashboards: components["schemas"]["AnalyticsDashboard"][];
+        };
+        AnalyticsDashboardCreateRequest: {
+            name: string;
+        };
+        AnalyticsDashboardUpdateRequest: {
+            /** @description Latest dashboard revision used to guard against concurrent edits. */
+            revision: number;
+            /** @description Replacement report order. Keeps pinned comparisons. */
+            report_keys?: string[];
+            /** @description Replacement list of reports and saved comparisons in display order. */
+            cards?: components["schemas"]["AnalyticsDashboardCard"][];
+        } & (unknown | unknown);
+        /** @description An environment's saved insights. */
+        SavedInsightList: {
+            insights: components["schemas"]["SavedInsight"][];
+        };
+        /** @description One run of a saved insight. */
+        SavedInsightResult: {
+            key: string;
+            /** @enum {string} */
+            kind: "events" | "funnel" | "retention";
+            /**
+             * Format: double
+             * @description For event ratios, the first event total divided by the second over the effective lookback. Absent for a zero denominator, a funnel without entrants, or retention before a period has ended.
+             */
+            value?: number;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
+            events?: components["schemas"]["InsightEventSeries"];
+            comparison_events?: components["schemas"]["InsightEventSeries"];
+            funnel?: components["schemas"]["InsightFunnel"];
+            retention?: components["schemas"]["InsightRetention"];
+            period_comparison?: components["schemas"]["InsightTrendPeriodComparison"];
+        };
+        /** @description An analytics ingest key; key is set only in the response that created it. */
+        AnalyticsIngestKey: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "server" | "browser";
+            name: string;
+            key_prefix: string;
+            allowed_origins: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            key?: string;
+        };
+        /** @description An environment's active ingest keys. */
+        AnalyticsIngestKeyList: {
+            keys: components["schemas"]["AnalyticsIngestKey"][];
+        };
+        /** @description An environment's analytics settings. */
+        AnalyticsSettings: {
+            request_events: boolean;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        /** @description One exported analytics event (an NDJSON line). */
+        AnalyticsExportEvent: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: date-time */
+            at: string;
+            /** Format: uuid */
+            customer_id: string;
+            subject_hash?: string;
+            /** Format: int64 */
+            value: number;
+            properties: {
+                [key: string]: string;
+            };
+            flags: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            source: "app" | "server" | "browser" | "request";
+        };
+        /** @description An analytics export destination; signing_secret is set only in the response that created a webhook destination. */
+        AnalyticsExportDestination: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "bucket" | "webhook";
+            name: string;
+            config: {
+                [key: string]: string;
+            };
+            enabled: boolean;
+            /** Format: date */
+            exported_through_day?: string;
+            /** Format: int64 */
+            cursor_event_id: number;
+            /** Format: date-time */
+            next_attempt_at: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            last_error?: string;
+            /** Format: date-time */
+            created_at: string;
+            signing_secret?: string;
+        };
+        /** @description An environment's export destinations. */
+        AnalyticsExportDestinationList: {
+            destinations: components["schemas"]["AnalyticsExportDestination"][];
+        };
+        ReleaseFunnelDropOffRequest: {
+            /** @description One-based step with a following step. */
+            step: number;
+            /** @description Zero-based index in the saved release review's segment rows. */
+            segment_index?: number;
+        };
+        ReleaseFunnelDropOffComparison: {
+            before: components["schemas"]["InsightFunnelDropOffResult"];
+            after: components["schemas"]["InsightFunnelDropOffResult"];
+            /** Format: date-time */
+            analyzed_at: string;
+        };
+        ReleaseFunnelDropOffAccountsRequest: components["schemas"]["ReleaseFunnelDropOffRequest"] & {
+            /** @enum {string} */
+            period: "before" | "after";
+            /** @description Path event name, an empty string for no further events, or (other) for other events. */
+            event: string;
+            /** @description Opaque account cursor from the previous page. */
+            after?: string;
+        };
+        CreateReleaseRecoveryRequest: components["schemas"]["ReleaseFunnelDropOffRequest"] & {
+            name: string;
+            /** @description After-release next-event path name, (other), or empty for no further events. */
+            event: string;
+            /** @description Most recent account count shown for this path. */
+            expected_accounts: number;
+        };
+        SetReleaseRecoveryFixRequest: {
+            /**
+             * Format: uuid
+             * @description Activation after the reviewed release in the same environment.
+             */
+            activation_id: string;
+            /**
+             * @description Full entry days per period. Omit to preserve the selection or use one day for a new fix.
+             * @enum {integer}
+             */
+            validation_window_days?: 1 | 3 | 7;
+            /** @description Success target for this activation. Omit to preserve it or use null to remove it before validation is saved. */
+            validation_target?: components["schemas"]["ReleaseRecoveryValidationTarget"] | null;
+        };
+        CreateReleaseRecoveryValidationRequest: {
+            /**
+             * Format: uuid
+             * @description Currently selected fix activation.
+             */
+            activation_id: string;
+        };
+        ReleaseRetentionTarget: {
+            /** @description Minimum increase in return rate in basis points. */
+            improvement_bps: number;
+            /** @description Minimum eligible accounts in each group. */
+            min_accounts: number;
+        };
+        ReleaseRetentionCapture: {
+            /** Format: uuid */
+            activation_id: string;
+            segment_index: number;
+            /** @enum {integer} */
+            follow_up_days: 1 | 3 | 7;
+            /**
+             * Format: date-time
+             * @description Expected date when all matched accounts finish follow-up.
+             */
+            ready_at: string;
+            /** @enum {string} */
+            status: "scheduled" | "ready" | "unavailable";
+            /** @description Explanation when the comparison could not be saved. */
+            reason?: string;
+            target?: components["schemas"]["ReleaseRetentionTarget"];
+        };
+        SaveReleaseRecoveryRetentionSnapshotRequest: {
+            /**
+             * Format: date-time
+             * @description Evaluation cutoff from the latest live comparison.
+             */
+            as_of: string;
+            /** @description Fingerprint from the completed live comparison. */
+            save_hash: string;
+        };
+        CreateReleaseRecoveryValidationCohortRequest: {
+            name: string;
+            /**
+             * Format: uuid
+             * @description Fix activation on the saved comparison.
+             */
+            activation_id: string;
+            /** @description Zero-based index in the saved segment rows. */
+            segment_index: number;
+        };
+        SaveRetentionFollowUpRequest: {
+            name: string;
+            /** @default 14 */
+            follow_up_days?: number;
+            /** @description Optional return rate target in basis points. Set this before the follow-up window ends. */
+            target_return_rate_bps?: number;
+            /**
+             * @description Opt in to a closeout notification when the target is missed. Requires a target and a source retention alert with a configured channel.
+             * @default false
+             */
+            notify_if_target_missed?: boolean;
+        };
+        SaveFunnelReleaseComparisonRequest: {
+            /** @description Save token from the displayed funnel release comparison. */
+            save_token: string;
+        };
+        SavedFunnelReleaseComparisonPreview: components["schemas"]["FunnelReleaseComparisonPreview"] & {
+            funnel: components["schemas"]["InsightFunnelRequest"];
+        };
+        /** @description Creates an analytics ingest key. */
+        CreateAnalyticsIngestKeyRequest: {
+            /** @enum {string} */
+            kind: "server" | "browser";
+            name: string;
+            /** @description Browser keys only: 1 to 10 origins, scheme://host[:port]. */
+            allowed_origins?: string[];
+        };
+        /** @description Changes an environment's analytics settings; an omitted field keeps its value. */
+        UpdateAnalyticsSettingsRequest: {
+            request_events?: boolean;
+        };
+        /** @description Creates a bucket or webhook export. A bucket needs endpoint, bucket, access_key_id and secret_access_key; a webhook needs url. */
+        CreateAnalyticsExportDestinationRequest: {
+            /** @enum {string} */
+            kind: "bucket" | "webhook";
+            name: string;
+            /** Format: uri */
+            endpoint?: string;
+            region?: string;
+            bucket?: string;
+            prefix?: string;
+            access_key_id?: string;
+            secret_access_key?: string;
+            /** Format: uri */
+            url?: string;
+        };
+        /** @description A committed switch of the project release graph. */
+        ProjectReleaseActivation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            release_id: string;
+            /** Format: uuid */
+            previous_release_id?: string;
+            /** Format: uuid */
+            rollback_source_release_id?: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        ReleaseRetentionAssessment: {
+            /** @enum {string} */
+            status: "target_met" | "target_missed" | "insufficient_data";
+            /** @description After minus before return rate in percentage points when both groups have eligible accounts. */
+            observed_improvement_pp?: number;
+        };
+        /** @description A newest-first page of committed release activations for an environment. */
+        ProjectReleaseActivationPage: {
+            items: components["schemas"]["ProjectReleaseActivation"][];
+            /** @description Cursor for the next page of older project release activations. */
+            next_before?: string;
         };
     };
     responses: {
@@ -188968,6 +193166,5256 @@ export interface operations {
             422: components["responses"]["AutomationInvalid"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServerError"];
+        };
+    };
+    getProjectInsightEventCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Observation window and event names, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        from: string;
+                        /** Format: date-time */
+                        until: string;
+                        events: {
+                            name: string;
+                            /** Format: date-time */
+                            last_seen: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PlanFeatureGated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getProjectInsightEvents: {
+        parameters: {
+            query: {
+                /** @description Event name. */
+                event: string;
+                /** @description Week starts on Monday in UTC and requires raw event history. */
+                interval?: "hour" | "day" | "week";
+                /** @description Align day and hour buckets to UTC calendar boundaries. */
+                align?: "calendar";
+                /** @description What Units counts. */
+                unit?: "customer" | "subject";
+                /** @description Include property names observed in the raw event range. */
+                include_properties?: boolean;
+                /** @description Include independently counted series for up to twenty literal values */
+                property?: string;
+                /** @description Literal values to include even when less frequent. Requires property. */
+                property_value?: string[];
+                /** @description Breakdown: flag:KEY or property:KEY. */
+                by?: string;
+                /** @description Repeatable KEY:VALUE property filter. */
+                where?: string[];
+                /** @description Range start (RFC 3339). */
+                from?: string;
+                /** @description Range end (RFC 3339); defaults to now. */
+                until?: string;
+                /** @description Key of a live cohort in this environment. Only account units are supported. The series uses its latest successful materialization. */
+                cohort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event series. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventSeries"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    queryProjectEventPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventPathsRequest"];
+            };
+        };
+        responses: {
+            /** @description Explore event paths after a starting event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventPaths"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectEventPathAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventPathAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description List the accounts in an event path branch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventPathAccountsPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareProjectInsightTrendCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Both series with the cohort membership used for each. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareProjectInsightTrendEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendEventPairRequest"];
+            };
+        };
+        responses: {
+            /** @description The primary and comparison event series with aligned buckets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareProjectInsightTrendPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description The current and previous windows with the series in each. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendPeriodComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareProjectInsightTrendRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The recorded activation and the before and after event series. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendReleaseComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getProjectInsightAccountActivity: {
+        parameters: {
+            query: {
+                from: string;
+                until: string;
+                /** @description Exact tracked event name. */
+                event?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events and their recorded properties. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightAccountActivityPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightEventAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description Matching account activity and bucket totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightFunnel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelRequest"];
+            };
+        };
+        responses: {
+            /** @description Units and conversion per step, overall and per breakdown value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnel"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightFunnelPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversion and step timing for the two entry windows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelPeriodComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightFunnelAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description A page of matching customer accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightFunnelDropOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelDropOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Ranked drop-off paths and an optional page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelDropOffResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectInsightSavedAccountCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved account cohorts with their capture metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohortList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createProjectInsightSavedAccountCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightSavedAccountCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description Captured cohort. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A cohort already has this name, the environment is at its cohort limit, or accounts changed during capture. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getRetentionFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follow-up progress or the immutable closeout result when finalized. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionFollowUpProgress"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionRequest"];
+            };
+        };
+        responses: {
+            /** @description Overall, per-cohort and per-breakdown retention. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetention"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightRetentionComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Overall retention for each saved cohort. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postProjectInsightRetentionAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description Counts and a page of accounts for the selected outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getProjectInsightRequests: {
+        parameters: {
+            query: {
+                /** @description Flag key. */
+                flag: string;
+                /** @description Start of the request telemetry range (RFC 3339); defaults to one day ago. */
+                from?: string;
+                /** @description End of the request telemetry range (RFC 3339); defaults to now. */
+                until?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request telemetry per flag value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRequests"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The production monitor settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseMonitorResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    putFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FunnelReleaseMonitorSettings"];
+            };
+        };
+        responses: {
+            /** @description The production monitor settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseMonitorResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The monitor is disabled. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listFunnelReleaseReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review summaries in newest-first order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReviewList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createFunnelReleaseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsReleaseReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The immutable review snapshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getFunnelReleaseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The captured window, report definition and aggregate evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    compareReleaseFunnelDropOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseFunnelDropOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Before- and after-release drop-off paths. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseFunnelDropOffComparison"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listReleaseFunnelDropOffAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseFunnelDropOffAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description The path accounts in the selected period. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listReleaseRecoveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createReleaseRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Release recovery data. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecovery"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getReleaseRecovery: {
+        parameters: {
+            query?: {
+                /** @description Preview validation windows for this fix activation. Returns validation setup without computing recovery progress. */
+                validation_activation_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listReleaseRecoveryAccounts: {
+        parameters: {
+            query: {
+                /** @description Fix activation on the recovery report. */
+                activation_id: string;
+                /** @description Observation cutoff from the recovery report. Reuse it across pages. */
+                observed_until: string;
+                outcome: "recovered" | "remaining";
+                /** @description Cursor from the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of accounts and their first matching completion when recovered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setReleaseRecoveryFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetReleaseRecoveryFixRequest"];
+            };
+        };
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecovery"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    validateReleaseRecoveryFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved fix validation result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryValidation"];
+                };
+            };
+            /** @description The full conversion window for post-fix entrants is still open. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPending"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listReleaseRecoveryValidationAccounts: {
+        parameters: {
+            query: {
+                /** @description Fix activation on the saved comparison. */
+                activation_id: string;
+                /** @description Zero-based index in the saved segment rows. */
+                segment_index: number;
+                /** @description Cursor from the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Post-fix accounts that followed the measured drop-off path in this segment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareReleaseRecoveryValidationRetention: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+                /** @description Cursor for the next page of overlapping accounts. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return counts, eligibility, and overlap for the two saved groups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryValidationRetention"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    scheduleReleaseRecoveryRetention: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    target?: components["schemas"]["ReleaseRetentionTarget"];
+                };
+            };
+        };
+        responses: {
+            /** @description The scheduled, saved, or unavailable capture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRetentionCapture"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getReleaseRecoveryRetentionSnapshot: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved aggregate comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryRetentionSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveReleaseRecoveryRetentionSnapshot: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReleaseRecoveryRetentionSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved aggregate comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryRetentionSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createReleaseRecoveryValidationCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryValidationCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved account cohort. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    postRetentionReleaseAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionReleaseAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description A page of accounts matching the requested week-one outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectAnalyticsDashboards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List dashboards in this environment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboardList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createProjectAnalyticsDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsDashboardCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Create a named dashboard. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateProjectAnalyticsDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                dashboard: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsDashboardUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Replace the dashboard’s ordered report list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSavedInsightChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available notification channels. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightChannel"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectSavedInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's saved insights. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createProjectSavedInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedInsightRequest"];
+            };
+        };
+        responses: {
+            /** @description The created saved insight. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsight"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getProjectSavedInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved insight key. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved insight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsight"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    replaceProjectSavedInsight: {
+        parameters: {
+            query?: {
+                /** @description Only replace the report if its updated_at still matches. */
+                expected_updated_at?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the saved insight to replace. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedInsightRequest"];
+            };
+        };
+        responses: {
+            /** @description The replaced saved insight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsight"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteProjectSavedInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the saved insight to delete. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved insight is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listSavedFunnelAlerts: {
+        parameters: {
+            query?: {
+                /** @description Cursor returned by the previous page. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of funnel regression alert transitions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelAlertHistoryPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSavedRetentionAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved retention report key. */
+                key: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved comparison and evaluated alert rule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionAlertSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSavedRetentionAlertAccounts: {
+        parameters: {
+            query?: {
+                /** @description Cursor returned by the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved retention report key. */
+                key: string;
+                alert_id: string;
+                /** @description Zero-based row index in the saved segment breakdown. */
+                segment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the accounts saved as missed when the breach fired. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionAlertAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveRetentionFollowUpCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                key: string;
+                alert_id: string;
+                /** @description Zero-based row index in the saved segment breakdown. */
+                segment: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRetentionFollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Captured cohort and its retention alert source. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getSavedFunnelAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison as evaluated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelAlertSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareSavedFunnelAlertRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+                /** @description Release activation ID captured with the alert. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The before-and-after funnel and any overlapping release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPreview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveFunnelAlertReleaseComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+                /** @description Release activation ID captured with the alert. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFunnelReleaseComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing saved comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            /** @description The saved comparison. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    compareSavedFunnelRelease: {
+        parameters: {
+            query?: {
+                /** @description Optional property on the matched entry event. */
+                segment_property?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                /** @description Release activation ID in this environment. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The before-and-after funnel and any overlapping release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFunnelReleaseComparisonPreview"];
+                };
+            };
+            /** @description The first full after-release entry day still has time to convert. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPending"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    saveSavedFunnelReleaseComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                /** @description Release activation ID in this environment. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFunnelReleaseComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing saved comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            /** @description The saved comparison. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    runProjectSavedInsight: {
+        parameters: {
+            query?: {
+                /** @description json (default) or csv. */
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the saved insight to run. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved insight's value and result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightResult"];
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectAnalyticsIngestKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's active ingest keys. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsIngestKeyList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createProjectAnalyticsIngestKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalyticsIngestKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description The created key, with the key itself. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsIngestKey"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    revokeProjectAnalyticsIngestKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Ingest key ID. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key is revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getProjectAnalyticsSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's analytics settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateProjectAnalyticsSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAnalyticsSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    exportProjectAnalyticsEvents: {
+        parameters: {
+            query?: {
+                /** @description RFC 3339 start; default 7 days ago. */
+                from?: string;
+                /** @description RFC 3339 end; default now. */
+                until?: string;
+                /** @description Only this event. */
+                event?: string;
+                /** @description The previous page's X-Gregale-Next-Cursor. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of events, one AnalyticsExportEvent per line. */
+            200: {
+                headers: {
+                    /** @description The next page's cursor; absent on the last page. */
+                    "X-Gregale-Next-Cursor"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": string;
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectAnalyticsExportDestinations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's export destinations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsExportDestinationList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createProjectAnalyticsExportDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnalyticsExportDestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description The created destination. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsExportDestination"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteProjectAnalyticsExportDestination: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Destination name. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The destination is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetProjectInsightEventCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Observation window and event names, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        from: string;
+                        /** Format: date-time */
+                        until: string;
+                        events: {
+                            name: string;
+                            /** Format: date-time */
+                            last_seen: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PlanFeatureGated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetProjectInsightEvents: {
+        parameters: {
+            query: {
+                /** @description Event name. */
+                event: string;
+                /** @description Week starts on Monday in UTC and requires raw event history. */
+                interval?: "hour" | "day" | "week";
+                /** @description Align day and hour buckets to UTC calendar boundaries. */
+                align?: "calendar";
+                /** @description What Units counts. */
+                unit?: "customer" | "subject";
+                /** @description Include property names observed in the raw event range. */
+                include_properties?: boolean;
+                /** @description Include independently counted series for up to twenty literal values */
+                property?: string;
+                /** @description Literal values to include even when less frequent. Requires property. */
+                property_value?: string[];
+                /** @description Breakdown: flag:KEY or property:KEY. */
+                by?: string;
+                /** @description Repeatable KEY:VALUE property filter. */
+                where?: string[];
+                /** @description Range start (RFC 3339). */
+                from?: string;
+                /** @description Range end (RFC 3339); defaults to now. */
+                until?: string;
+                /** @description Key of a live cohort in this environment. Only account units are supported. The series uses its latest successful materialization. */
+                cohort?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The event series. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventSeries"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgQueryProjectEventPaths: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventPathsRequest"];
+            };
+        };
+        responses: {
+            /** @description Explore event paths after a starting event. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventPaths"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectEventPathAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventPathAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description List the accounts in an event path branch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventPathAccountsPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareProjectInsightTrendCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Both series with the cohort membership used for each. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareProjectInsightTrendEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendEventPairRequest"];
+            };
+        };
+        responses: {
+            /** @description The primary and comparison event series with aligned buckets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareProjectInsightTrendPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description The current and previous windows with the series in each. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendPeriodComparison"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareProjectInsightTrendRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightTrendReleaseRequest"];
+            };
+        };
+        responses: {
+            /** @description The recorded activation and the before and after event series. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightTrendReleaseComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetProjectInsightAccountActivity: {
+        parameters: {
+            query: {
+                from: string;
+                until: string;
+                /** @description Exact tracked event name. */
+                event?: string;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                customer: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Events and their recorded properties. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightAccountActivityPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightEventAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightEventAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description Matching account activity and bucket totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightEventAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightFunnel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelRequest"];
+            };
+        };
+        responses: {
+            /** @description Units and conversion per step, overall and per breakdown value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnel"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightFunnelPeriods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelPeriodRequest"];
+            };
+        };
+        responses: {
+            /** @description Conversion and step timing for the two entry windows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelPeriodComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightFunnelAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description A page of matching customer accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightFunnelDropOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightFunnelDropOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Ranked drop-off paths and an optional page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelDropOffResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectInsightSavedAccountCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved account cohorts with their capture metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohortList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    orgCreateProjectInsightSavedAccountCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightSavedAccountCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description Captured cohort. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A cohort already has this name, the environment is at its cohort limit, or accounts changed during capture. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetRetentionFollowUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follow-up progress or the immutable closeout result when finalized. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionFollowUpProgress"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionRequest"];
+            };
+        };
+        responses: {
+            /** @description Overall, per-cohort and per-breakdown retention. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetention"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightRetentionComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Overall retention for each saved cohort. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionComparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostProjectInsightRetentionAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightRetentionAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description Counts and a page of accounts for the selected outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetProjectInsightRequests: {
+        parameters: {
+            query: {
+                /** @description Flag key. */
+                flag: string;
+                /** @description Start of the request telemetry range (RFC 3339); defaults to one day ago. */
+                from?: string;
+                /** @description End of the request telemetry range (RFC 3339); defaults to now. */
+                until?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request telemetry per flag value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRequests"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The production monitor settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseMonitorResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPutFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FunnelReleaseMonitorSettings"];
+            };
+        };
+        responses: {
+            /** @description The production monitor settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseMonitorResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgDeleteFunnelReleaseMonitor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The monitor is disabled. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListFunnelReleaseReviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Review summaries in newest-first order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReviewList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    orgCreateFunnelReleaseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsReleaseReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The immutable review snapshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetFunnelReleaseReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The captured window, report definition and aggregate evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    orgCompareReleaseFunnelDropOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseFunnelDropOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Before- and after-release drop-off paths. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseFunnelDropOffComparison"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListReleaseFunnelDropOffAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseFunnelDropOffAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description The path accounts in the selected period. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListReleaseRecoveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCreateReleaseRecovery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryRequest"];
+            };
+        };
+        responses: {
+            /** @description Release recovery data. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecovery"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetReleaseRecovery: {
+        parameters: {
+            query?: {
+                /** @description Preview validation windows for this fix activation. Returns validation setup without computing recovery progress. */
+                validation_activation_id?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListReleaseRecoveryAccounts: {
+        parameters: {
+            query: {
+                /** @description Fix activation on the recovery report. */
+                activation_id: string;
+                /** @description Observation cutoff from the recovery report. Reuse it across pages. */
+                observed_until: string;
+                outcome: "recovered" | "remaining";
+                /** @description Cursor from the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of accounts and their first matching completion when recovered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgSetReleaseRecoveryFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetReleaseRecoveryFixRequest"];
+            };
+        };
+        responses: {
+            /** @description Release recovery data. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecovery"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgValidateReleaseRecoveryFix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved fix validation result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryValidation"];
+                };
+            };
+            /** @description The full conversion window for post-fix entrants is still open. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPending"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListReleaseRecoveryValidationAccounts: {
+        parameters: {
+            query: {
+                /** @description Fix activation on the saved comparison. */
+                activation_id: string;
+                /** @description Zero-based index in the saved segment rows. */
+                segment_index: number;
+                /** @description Cursor from the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Post-fix accounts that followed the measured drop-off path in this segment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightFunnelAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareReleaseRecoveryValidationRetention: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+                /** @description Cursor for the next page of overlapping accounts. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return counts, eligibility, and overlap for the two saved groups. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryValidationRetention"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgScheduleReleaseRecoveryRetention: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    target?: components["schemas"]["ReleaseRetentionTarget"];
+                };
+            };
+        };
+        responses: {
+            /** @description The scheduled, saved, or unavailable capture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRetentionCapture"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetReleaseRecoveryRetentionSnapshot: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved aggregate comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryRetentionSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgSaveReleaseRecoveryRetentionSnapshot: {
+        parameters: {
+            query: {
+                activation_id: string;
+                segment_index: number;
+                follow_up_days: 1 | 3 | 7;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReleaseRecoveryRetentionSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved aggregate comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseRecoveryRetentionSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCreateReleaseRecoveryValidationCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                review: string;
+                recovery: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReleaseRecoveryValidationCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved account cohort. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgPostRetentionReleaseAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                organization: string;
+                review: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetentionReleaseAccountsRequest"];
+            };
+        };
+        responses: {
+            /** @description A page of accounts matching the requested week-one outcome. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightRetentionAccountsPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectAnalyticsDashboards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List dashboards in this environment. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboardList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCreateProjectAnalyticsDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsDashboardCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Create a named dashboard. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgUpdateProjectAnalyticsDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                dashboard: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticsDashboardUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Replace the dashboard’s ordered report list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsDashboard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListSavedInsightChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Available notification channels. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightChannel"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectSavedInsights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's saved insights. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCreateProjectSavedInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedInsightRequest"];
+            };
+        };
+        responses: {
+            /** @description The created saved insight. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsight"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgReplaceProjectSavedInsight: {
+        parameters: {
+            query?: {
+                /** @description Only replace the report if its updated_at still matches. */
+                expected_updated_at?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the saved insight to replace. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedInsightRequest"];
+            };
+        };
+        responses: {
+            /** @description The replaced saved insight. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsight"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListSavedFunnelAlerts: {
+        parameters: {
+            query?: {
+                /** @description Cursor returned by the previous page. */
+                before?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of funnel regression alert transitions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelAlertHistoryPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetSavedRetentionAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved retention report key. */
+                key: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved comparison and evaluated alert rule. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionAlertSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetSavedRetentionAlertAccounts: {
+        parameters: {
+            query?: {
+                /** @description Cursor returned by the previous page. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved retention report key. */
+                key: string;
+                alert_id: string;
+                /** @description Zero-based row index in the saved segment breakdown. */
+                segment: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the accounts saved as missed when the breach fired. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionAlertAccountsPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgSaveRetentionFollowUpCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                key: string;
+                alert_id: string;
+                /** @description Zero-based row index in the saved segment breakdown. */
+                segment: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRetentionFollowUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Captured cohort and its retention alert source. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightSavedAccountCohort"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgGetSavedFunnelAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison as evaluated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelAlertSnapshot"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareSavedFunnelAlertRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+                /** @description Release activation ID captured with the alert. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The before-and-after funnel and any overlapping release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPreview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgSaveFunnelAlertReleaseComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                alert_id: string;
+                /** @description Release activation ID captured with the alert. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFunnelReleaseComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing saved comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            /** @description The saved comparison. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCompareSavedFunnelRelease: {
+        parameters: {
+            query?: {
+                /** @description Optional property on the matched entry event. */
+                segment_property?: string;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                /** @description Release activation ID in this environment. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The before-and-after funnel and any overlapping release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFunnelReleaseComparisonPreview"];
+                };
+            };
+            /** @description The first full after-release entry day still has time to convert. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReleaseComparisonPending"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["PaymentRequired"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgSaveSavedFunnelReleaseComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Saved funnel key. */
+                key: string;
+                /** @description Release activation ID in this environment. */
+                activation: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFunnelReleaseComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description The existing saved comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            /** @description The saved comparison. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsReleaseReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgRunProjectSavedInsight: {
+        parameters: {
+            query?: {
+                /** @description json (default) or csv. */
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the saved insight to run. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved insight's value and result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedInsightResult"];
+                    "text/csv": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectReleaseActivations: {
+        parameters: {
+            query?: {
+                /** @description Continue the personal project activation list with its next_before cursor. */
+                before?: string;
+                /** @description Maximum number of personal project activations in the page. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug of the personal project whose activation history is requested. */
+                slug: string;
+                /** @description Environment slug for the personal project's activation list. */
+                environment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recorded activations in descending time order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listProjectInsightCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's cohorts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohortList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createProjectInsightCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved cohort, before its first refresh. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohort"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    refreshProjectInsightCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the cohort to recompute. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refresh is requested. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohort"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectInsightCohorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The environment's cohorts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohortList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgCreateProjectInsightCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InsightCohortRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved cohort, before its first refresh. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohort"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgRefreshProjectInsightCohort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+                /** @description Key of the cohort to recompute. */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The refresh is requested. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightCohort"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    orgListProjectFlagVersions: {
+        parameters: {
+            query?: {
+                /** @description Exclusive version boundary for older history pages. */
+                before_version?: number;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configuration history in descending version order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagVersion"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    orgGetProjectFlags: {
+        parameters: {
+            query?: {
+                /** @description Historical version; omit for current. */
+                version?: number;
+            };
+            header?: never;
+            path: {
+                organization: string;
+                /** @description Project that owns this environment flag configuration. */
+                slug: components["parameters"]["FlagsProjectSlug"];
+                /** @description Named environment whose flag configuration is selected. */
+                environment: components["parameters"]["FlagsEnvironment"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current or selected historical configuration publication. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlagVersion"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listOrgProjectReleaseActivations: {
+        parameters: {
+            query?: {
+                /** @description Resume the organization project history at the supplied next_before cursor. */
+                before?: string;
+                /** @description Maximum number of organization project activations to return. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Slug of the organization that owns the activation history. */
+                organization: string;
+                /** @description Organization project slug whose release activations are listed. */
+                slug: string;
+                /** @description Environment slug to use when listing the organization's project activations. */
+                environment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization project activations in descending order of their recorded time. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReleaseActivationPage"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
 }

@@ -25,6 +25,7 @@ const COLOR: Record<ChartColor, string> = {
 };
 
 export type ChartSeries = Record<string, { label: string; color: ChartColor }>;
+export type ChartMarker = { index: number; label: string; count: number; onSelect: () => void };
 
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const formatTick = (v: number) => compact.format(v);
@@ -88,6 +89,9 @@ export function TimeChart({
   marked,
   picked,
   onPick,
+  markers,
+  pickNearest = false,
+  pickLabel = 'an hour',
 }: {
   data: Record<string, unknown>[];
   x: string;
@@ -103,18 +107,27 @@ export function TimeChart({
   picked?: number | null;
   /** Click or Enter picks the point under the pointer (or the arrow-key point). */
   onPick?: (index: number) => void;
+  /** Selectable annotations at plotted x positions. */
+  markers?: ChartMarker[];
+  /** Snap to the closest plotted point, including the last point. */
+  pickNearest?: boolean;
+  pickLabel?: string;
 }) {
   const keys = useMemo(() => Object.keys(series), [series]);
   const { max, paths } = useGeometry(data, keys, kind === 'area');
   const [hover, setHover] = useState<number | null>(null);
   const clipId = useId();
 
-  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+  const pointerIndex = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || data.length < 2) return;
+    if (!rect.width || !data.length) return null;
     const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    // Steps run from their point to the next, so the step under the pointer is floor().
-    setHover(Math.min(data.length - 1, Math.floor(ratio * (data.length - 1))));
+    // Step readouts normally stay active until the next point.
+    const position = ratio * (data.length - 1);
+    return pickNearest ? Math.round(position) : Math.floor(position);
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (data.length > 1) setHover(pointerIndex(e));
   };
 
   const last = data.length - 1;
@@ -122,10 +135,8 @@ export function TimeChart({
   const leftOf = (index: number) => (data.length === 1 ? 50 : (index / Math.max(1, last)) * 100);
   const markedValue = marked ? Number(data[marked.index]?.[keys[0]]) : NaN;
   const pickAt = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (!rect.width || !data.length) return;
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    onPick?.(Math.min(last, Math.floor(ratio * last)));
+    const index = pointerIndex(e);
+    if (index !== null) onPick?.(index);
   };
 
   return (
@@ -159,7 +170,7 @@ export function TimeChart({
         <div
           tabIndex={compact ? undefined : 0}
           role={onInspect ? 'button' : compact ? undefined : 'group'}
-          aria-label={`${onInspect ? 'Open details for ' : 'Explore '}${keys.map((k) => series[k].label).join(', ')}. Arrow keys read values${onPick ? ', Enter picks an hour' : ''}.`}
+          aria-label={`${onInspect ? 'Open details for ' : 'Explore '}${keys.map((k) => series[k].label).join(', ')}. Arrow keys read values${onPick ? `, Enter picks ${pickLabel}` : ''}.`}
           onClick={onInspect ?? (onPick ? pickAt : undefined)}
           onKeyDown={(event) => {
             if ((event.key === 'Enter' || event.key === ' ') && onInspect) {
@@ -236,6 +247,14 @@ export function TimeChart({
               ))}
             </g>
           </svg>
+          {markers?.map(({ index }) => (
+            <span
+              key={index}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 border-l border-dashed border-brand/60"
+              style={{ left: `${leftOf(index)}%` }}
+            />
+          ))}
           {paths.flatMap((path) =>
             path.isolated.map(([left, top], index) => (
               <span
@@ -312,6 +331,27 @@ export function TimeChart({
           )}
         </div>
       </div>
+      {!!markers?.length && (
+        <div
+          role="group"
+          aria-label="Chart markers"
+          className={cn('relative h-6 shrink-0', !compact && 'ml-11')}
+        >
+          {markers.map(({ index, label, count, onSelect }) => (
+            <button
+              key={index}
+              type="button"
+              aria-label={label}
+              title={label}
+              className="absolute top-0 z-1 h-6 min-w-5 -translate-x-1/2 rounded border border-brand/45 bg-popover px-0.5 text-[11px] font-semibold tabular-nums text-foreground hover:z-2 hover:bg-muted focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-brand"
+              style={{ left: `${leftOf(index)}%` }}
+              onClick={onSelect}
+            >
+              {count}
+            </button>
+          ))}
+        </div>
+      )}
       {/* X labels: first, middle, last. */}
       <div
         aria-hidden="true"

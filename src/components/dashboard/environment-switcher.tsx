@@ -146,6 +146,8 @@ export function EnvironmentSwitcher() {
                         promotionBefore: undefined,
                         promotionStatus: undefined,
                         queueWorkload: undefined,
+                        retentionCohort: undefined,
+                        retentionFix: undefined,
                       }),
                     } as never);
                   }}
