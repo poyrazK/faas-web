@@ -36,7 +36,8 @@ describe('features catalog', () => {
       expect(feature.codeSnippet.trim().length).toBeGreaterThan(0);
       expect(feature.updatedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(feature.highlights.length).toBeGreaterThanOrEqual(3);
-      expect(feature.comparison.length).toBeGreaterThanOrEqual(3);
+      if (feature.lead) expect(feature.comparison).toBeUndefined();
+      else expect(feature.comparison!.length).toBeGreaterThanOrEqual(3);
       expect(feature.faq.length).toBeGreaterThanOrEqual(2);
       expect(feature.docSlugs.length).toBeGreaterThanOrEqual(1);
       expect(feature.articleSlugs.length).toBeGreaterThanOrEqual(1);
@@ -79,6 +80,42 @@ describe('features catalog', () => {
       expect(md).toContain(`## From a production run on ${feature.proof!.ranOn}`);
       expect(md).toContain('## Limits');
       expect(md).toContain('## When something else fits better');
+    }
+  });
+
+  it('opens a page with a lead with its name, measured results and a picture', () => {
+    const pages = FEATURES.filter((feature) => feature.lead);
+    expect(pages.map((feature) => feature.slug)).toEqual(['gradual-releases']);
+    for (const feature of pages) {
+      const { facts, picture, planNote } = feature.lead!;
+      expect(feature.headline.startsWith(`${feature.title}:`), feature.slug).toBe(true);
+      expect(feature.pricingCta, feature.slug).toBeUndefined();
+
+      expect(facts).toHaveLength(3);
+      const measured = feature.proof!.results.map((row) => row.value);
+      for (const { value } of facts) {
+        const number = value.replace(/ s$/, '');
+        expect(
+          measured.some((entry) => entry.startsWith(number)),
+          `${feature.slug}: ${value}`
+        ).toBe(true);
+      }
+
+      for (const [file, width, height] of [
+        [picture.name, picture.width, picture.height],
+        [`${picture.name}-mobile`, picture.mobileWidth, picture.mobileHeight],
+      ] as const) {
+        const webp = readFileSync(`public/product/${file}.webp`);
+        expect(webp.toString('ascii', 12, 16)).toBe('VP8 ');
+        expect(webp.readUInt16LE(26) & 0x3fff, `${file} width`).toBe(width * 2);
+        expect(webp.readUInt16LE(28) & 0x3fff, `${file} height`).toBe(height * 2);
+      }
+      expect(picture.alt.length).toBeGreaterThan(40);
+      expect(picture.caption).toContain('example data');
+
+      const md = featureMarkdown(feature, 'https://gregale.dev');
+      expect(md).toContain(`**${feature.headline}**`);
+      expect(md).toContain(planNote);
     }
   });
 
@@ -142,7 +179,7 @@ describe('features catalog', () => {
       const md = featureMarkdown(feature, 'https://gregale.dev');
       expect(md.startsWith(`# ${feature.title}\n`)).toBe(true);
       expect(md).toContain(feature.summary);
-      expect(md).toContain('## Typical PaaS vs. Gregale');
+      expect(md.includes('## Typical PaaS vs. Gregale')).toBe(!feature.lead);
       expect(md).toContain(`## ${vendorsForFeature(feature.slug)?.heading}`);
       expect(md).toContain(feature.codeSnippet);
       for (const question of feature.faq) {

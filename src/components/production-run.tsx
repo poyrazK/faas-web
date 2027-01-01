@@ -6,7 +6,7 @@ import type { ProductionRun } from '@/lib/production-run';
 export function ProductionRunSection({ run }: { run: ProductionRun }) {
   return (
     <section aria-labelledby="proof-title" className="mt-12 border-t border-border pt-10">
-      <h2 id="proof-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
+      <h2 id="proof-title" className="scroll-mt-28 text-2xl font-medium tracking-tight sm:text-3xl">
         From a production run
       </h2>
       <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">

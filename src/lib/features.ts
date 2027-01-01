@@ -1,5 +1,6 @@
 import type { FaqEntry } from './faq.ts';
 import { RESTORE_CONTEXT, RESTORE_TARGET } from './platform-claims.ts';
+import { LEAD_HIGHLIGHTS, type FeatureLead } from './feature-lead.ts';
 import { featureVendorsMarkdown, vendorsForFeature } from './feature-vendors.ts';
 import { productionRunMarkdown, type ProductionRun } from './production-run.ts';
 import { templatesForFeature } from './public-templates.ts';
@@ -45,12 +46,14 @@ export interface Feature {
   problem?: string;
   overview: string;
   updatedOn: string;
+  lead?: FeatureLead;
   codeTitle: string;
   codeLanguage: string;
   codeSnippet: string;
   proof?: ProductionRun;
   highlights: readonly FeatureHighlight[];
-  comparison: readonly FeatureComparisonRow[];
+  /** Every page without a `lead` has one. */
+  comparison?: readonly FeatureComparisonRow[];
   limits?: readonly string[];
   /** When another tool is the better choice. */
   elsewhere?: readonly string[];
@@ -1182,10 +1185,11 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
   const table = [
     '| Capability | Typical PaaS | Gregale |',
     '|---|---|---|',
-    ...feature.comparison.map(
+    ...(feature.comparison ?? []).map(
       (row) => `| ${cell(row.capability)} | ${cell(row.typicalPaas)} | ${cell(row.gregale)} |`
     ),
   ].join('\n');
+  const facts = feature.lead?.facts.map((fact) => `- **${fact.value}** ${fact.label}`).join('\n');
   const docs = feature.docSlugs
     .map((doc) => `- [${doc.label}](${siteUrl}/docs/${doc.slug}.md)`)
     .join('\n');
@@ -1200,12 +1204,19 @@ export function featureMarkdown(feature: Feature, siteUrl: string): string {
     `# ${feature.title}`,
     `> ${feature.summary}`,
     `Category: ${feature.category} · Maturity: ${feature.maturity} · Plans: ${feature.plans} · Updated ${feature.updatedOn}`,
+    ...(feature.lead
+      ? [
+          `**${feature.headline}**`,
+          `From our own test on ${feature.proof!.ranOn}:\n\n${facts}`,
+          `${feature.lead.planNote} [Plans](${siteUrl}/pricing)`,
+        ]
+      : []),
     ...(feature.pricingCta ? [`[${feature.pricingCta}](${siteUrl}/pricing)`] : []),
     ...(feature.problem ? [`## The problem\n\n${feature.problem}`] : []),
     `## ${feature.codeTitle}\n\n${feature.overview}\n\n\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``,
     ...(feature.proof ? [productionRunMarkdown(feature.proof)] : []),
-    `## Key capabilities\n\n${highlights}`,
-    `## Typical PaaS vs. Gregale\n\n${table}`,
+    `## ${feature.lead ? LEAD_HIGHLIGHTS : 'Key capabilities'}\n\n${highlights}`,
+    ...(feature.comparison ? [`## Typical PaaS vs. Gregale\n\n${table}`] : []),
   ];
 
   const vendors = vendorsForFeature(feature.slug);

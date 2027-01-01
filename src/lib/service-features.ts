@@ -636,22 +636,41 @@ gregale app update refund-desk --public-auth ip_allowlist \\
     maturity: 'Beta',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Gradual releases',
-    headline: 'Put a new version live with nobody on it, then decide how many people get it',
+    headline: 'Gradual releases: give a new version to 5% of your visitors first',
     summary:
-      'Start a version beside the old one with no visitors, try it on its own link, then give it 5%, 20% or everyone. One command takes it all back.',
+      'The new version runs next to the old one. Try it on its own link, give it 5% of your visitors, then everyone. One command takes it back in about a second.',
     problem:
-      'You rewrote the checkout and the tests are green. It still feels wrong to give it to everybody at four on a Friday. What you want is to try it yourself on the real servers first, then with a few customers, then with the rest.',
+      'Your team rewrote the checkout and the tests are green. Nobody wants to give it to every customer at four on a Friday. You want to try it on the real servers first, then with a few customers, then with the rest.',
     overview:
-      'Gregale moves traffic in steps by itself after every deploy. This page is about doing it by hand, for the releases where you want to choose the moment. Both versions run at the same time, so moving people is a setting and not a new deploy.',
+      'A normal deploy already goes out in steps: 1%, 10%, 50%, then everyone, and it goes back by itself when errors rise. Use these commands when your team wants to choose the moment and the share. Both versions are running, so each change is a setting and not a new deploy.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
-    codeTitle: 'Nobody, some, everybody, and back',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '25 of 400', label: 'customers got the new version when we set it to 5%' },
+        { value: '0.7 to 1.5 s', label: 'to put everyone back on the old version, in six tries' },
+        { value: '0 of 1,580', label: 'requests failed while we moved the traffic' },
+      ],
+      picture: {
+        name: 'gradual-releases',
+        width: 892,
+        height: 220,
+        mobileWidth: 372,
+        mobileHeight: 316,
+        alt: 'The Gregale console: a new version is getting 10% of traffic, the rest stays on v42 and the next step is 50%. Buttons send all traffic to it now or roll it back.',
+        caption:
+          'The console during an automatic release, with example data. Two buttons end it early: all traffic now, or back.',
+      },
+      planNote:
+        'Gradual releases are on every plan. While two versions share the traffic, both use memory from your plan.',
+    },
+    codeTitle: 'Release, share and take back with four commands',
     codeLanguage: 'bash',
     codeSnippet: `# Live, but with no visitors. Prints a link where you can try it
 gregale deploy --no-traffic
 
-# One visitor in five
-gregale release traffic set --app shop --release v6 --percent 20
+# One visitor in twenty
+gregale release traffic set --app shop --release v6 --percent 5
 
 # Everybody
 gregale release traffic promote --app shop --release v6
@@ -659,67 +678,47 @@ gregale release traffic promote --app shop --release v6
 # Or take it back: all visitors return to the old version
 gregale release traffic rollback --app shop`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
-        'We released a new version of a small shop this way while a script called the live address five times a second. We also sent requests for 20 made-up customers, five each, to see whether anyone would meet both versions.',
+        'We deployed a new version of a small shop with no visitors and then gave it 5%. 400 made-up customers sent three requests each. After that we took the new version back while one of its customers asked for the page ten times a second, and did that six times.',
       results: [
-        { label: 'Visitors on the new version after the deploy', value: 'None' },
-        { label: 'After setting 20%', value: '20 of 100 visitors' },
-        { label: 'Customers who saw both versions', value: '0 of 20' },
-        { label: 'Last visitor on the old version after the promotion', value: 'About 1 second' },
-        { label: 'Requests that failed during the promotion', value: '0 of 149' },
-        { label: 'Taking a 30% release back', value: '0.8 seconds' },
+        { label: 'Customers on the new version at 5%', value: '25 of 400' },
+        { label: 'Customers who saw both versions', value: '0 of 400' },
+        {
+          label: 'From the command to the last answer of the new version',
+          value: '0.7 to 1.5 seconds',
+        },
+        { label: 'Giving the new version to everyone', value: '1.2 seconds' },
+        { label: 'Requests that failed while we moved the traffic', value: '0 of 1,580' },
       ],
+      note: 'Each request carried a customer number, and Gregale picks a version for the customer. So a small group can land a little above or below the share you set. Here 5% of 400 would have been 20.',
     },
     highlights: [
       {
-        title: 'Try it where it will run',
+        title: 'You test the version your customers get',
         detail:
-          'The version with no visitors has its own link. It uses the real database and the real secrets, so what you see there is what people will get.',
+          'A version with no visitors has its own link. It uses the real database and the real secrets, so your team sees what customers will see.',
       },
       {
-        title: 'One customer, one version',
+        title: 'Each customer stays on one version',
         detail:
           'Send a customer number with the request, or let Gregale set a cookie. Whoever has the new version keeps it while the share grows.',
       },
       {
-        title: 'Going back is not a deploy',
+        title: 'Two colleagues cannot overwrite each other',
         detail:
-          'While both versions run, going back only moves traffic. In our run everyone was on the old version again in less than a second.',
+          'When you go from nobody straight to everybody, name the version you expect to replace. If a colleague released something in between, the command stops and tells you.',
       },
       {
-        title: 'Two people cannot surprise each other',
+        title: 'Nobody has to watch a normal release',
         detail:
-          'When you go from nobody straight to everybody, name the version you expect to replace. If a colleague released something in between, the promotion stops and tells you.',
-      },
-      {
-        title: 'Or let it run by itself',
-        detail:
-          'Without any option, a deploy goes to 1%, 10%, 50% and 100%, and stops when errors rise. You can also write your own steps.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Trying a version on the real servers',
-        typicalPaas: 'A staging copy that is almost the same',
-        gregale: 'The same version, live, with no visitors',
-      },
-      {
-        capability: 'Giving it to some people',
-        typicalPaas: 'Not possible, or a paid extra',
-        gregale: 'Any whole percentage, on every plan',
-      },
-      {
-        capability: 'Taking it back',
-        typicalPaas: 'Deploy the old version again',
-        gregale: 'Move the traffic, in about a second',
+          'Without any option a deploy goes out in steps by itself. You can write your own steps for an app, and use the commands only for the releases you worry about.',
       },
     ],
     limits: [
       'Gradual releases are in beta.',
       'You choose how many people get the new version, not which ones. To turn something on for one named customer, use a feature flag.',
       'Both versions use the same database. A change that the old version cannot read has to wait until the old version is gone.',
-      'While two versions share the traffic, both use memory and both count.',
     ],
     elsewhere: [
       'Use a feature flag when the change is one button and not a whole version.',
@@ -745,12 +744,12 @@ gregale release traffic rollback --app shop`,
       {
         question: 'How long can two versions run side by side?',
         answer:
-          'As long as you want. Most teams keep it to a few hours, because each day makes database changes harder and support questions more confusing.',
+          'As long as you want. We would keep it to a few hours, because each day makes database changes harder and support questions more confusing.',
       },
       {
         question: 'Does the version without visitors cost anything?',
         answer:
-          'It sleeps like any other app. It uses memory while you try it and stops afterwards.',
+          'Only while it runs. It sleeps like any other app, uses memory from your plan while you try it, and stops afterwards.',
       },
     ],
   },

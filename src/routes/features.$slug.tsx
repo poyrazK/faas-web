@@ -1,6 +1,14 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'iconoir-react';
-import { Markdown } from '@/components/docs/markdown';
+import { FeatureLeadPage } from '@/components/feature-lead-page';
+import {
+  FeatureCommands,
+  FeatureDocs,
+  FeatureHighlights,
+  FeaturePoints,
+  FeatureQuestions,
+  FeatureVendorTable,
+} from '@/components/feature-sections';
 import { articleDate } from '@/lib/articles';
 import { ProductionRunSection } from '@/components/production-run';
 import { FEATURES_TITLE } from '@/lib/features';
@@ -49,7 +57,17 @@ function FeaturePage() {
   const { feature, vendors, articles, research } = Route.useLoaderData();
   const primaryDoc = feature.docSlugs[0];
   const starters = templatesForFeature(feature.slug);
-  const codeBlock = `\`\`\`${feature.codeLanguage}\n${feature.codeSnippet}\n\`\`\``;
+
+  if (feature.lead) {
+    return (
+      <FeatureLeadPage
+        feature={feature}
+        lead={feature.lead}
+        vendors={vendors}
+        articles={articles}
+      />
+    );
+  }
 
   return (
     <article className="max-w-4xl">
@@ -111,33 +129,16 @@ function FeaturePage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="overview-title" className="mt-10">
-        <h2 id="overview-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
-          {feature.codeTitle}
-        </h2>
-        <p className="mt-3 text-pretty leading-relaxed text-muted-foreground">{feature.overview}</p>
-        <div className="mt-5">
-          <Markdown source={codeBlock} />
-        </div>
-      </section>
+      <FeatureCommands
+        heading={feature.codeTitle}
+        text={feature.overview}
+        language={feature.codeLanguage}
+        code={feature.codeSnippet}
+      />
 
       {feature.proof ? <ProductionRunSection run={feature.proof} /> : null}
 
-      <section aria-labelledby="highlights-title" className="mt-12 border-t border-border pt-10">
-        <h2 id="highlights-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
-          Key capabilities
-        </h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {feature.highlights.map((item) => (
-            <div key={item.title} className="rounded-2xl border border-border p-5 sm:p-6">
-              <h3 className="text-lg font-medium tracking-tight">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {item.detail}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <FeatureHighlights heading="Key capabilities" items={feature.highlights} />
 
       <section aria-labelledby="comparison-title" className="mt-12 border-t border-border pt-10">
         <h2 id="comparison-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
@@ -153,7 +154,7 @@ function FeaturePage() {
               </tr>
             </thead>
             <tbody>
-              {feature.comparison.map((row) => (
+              {(feature.comparison ?? []).map((row) => (
                 <tr key={row.capability} className="border-b border-border last:border-b-0">
                   <td className="px-5 py-4 font-medium">{row.capability}</td>
                   <td className="px-5 py-4 text-muted-foreground">{row.typicalPaas}</td>
@@ -165,54 +166,13 @@ function FeaturePage() {
         </div>
       </section>
 
-      {vendors ? (
-        <section aria-labelledby="vendors-title" className="mt-12 border-t border-border pt-10">
-          <h2 id="vendors-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
-            {vendors.heading}
-          </h2>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-border">
-            <table className="w-full border-collapse text-left text-sm sm:text-base">
-              <thead>
-                <tr className="border-b border-border bg-muted/30">
-                  <th className="w-1/4 px-5 py-3.5 font-medium">Platform</th>
-                  <th className="px-5 py-3.5 font-medium">How it works</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vendors.rows.map((row) => (
-                  <tr key={row.platform} className="border-b border-border last:border-b-0">
-                    <td
-                      className={`px-5 py-4 align-top font-medium ${row.platform === 'Gregale' ? 'text-brand' : ''}`}
-                    >
-                      {row.platform}
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground">{row.approach}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Checked against each vendor&rsquo;s public documentation on{' '}
-            <time dateTime={vendors.checkedOn}>{articleDate(vendors.checkedOn)}</time>. Sources:{' '}
-            {vendors.sources.map((source, index) => (
-              <span key={source.url}>
-                {index > 0 ? ', ' : ''}
-                <a href={source.url} className="underline underline-offset-4 hover:text-foreground">
-                  {source.label}
-                </a>
-              </span>
-            ))}
-            .
-          </p>
-        </section>
-      ) : null}
+      {vendors ? <FeatureVendorTable vendors={vendors} /> : null}
 
       {feature.limits ? (
-        <PointList id="limits-title" heading="Limits" items={feature.limits} />
+        <FeaturePoints id="limits-title" heading="Limits" items={feature.limits} />
       ) : null}
       {feature.elsewhere ? (
-        <PointList
+        <FeaturePoints
           id="elsewhere-title"
           heading="When something else fits better"
           items={feature.elsewhere}
@@ -322,40 +282,8 @@ function FeaturePage() {
         </section>
       )}
 
-      <section aria-labelledby="docs-title" className="mt-12 border-t border-border pt-10">
-        <h2 id="docs-title" className="text-2xl font-medium tracking-tight sm:text-3xl">
-          Documentation references
-        </h2>
-        <div className="mt-5 flex flex-wrap gap-2.5">
-          {feature.docSlugs.map((doc) => (
-            <Link
-              key={doc.slug}
-              to="/docs/$slug"
-              params={{ slug: doc.slug }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-foreground transition-colors hover:border-brand/60 hover:text-brand"
-            >
-              {doc.label}
-              <ArrowRight aria-hidden="true" className="size-3.5" />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="faq-title" className="mt-12 border-t border-border pt-10">
-        <h2 id="faq-title" className="text-3xl font-medium tracking-tight">
-          Questions
-        </h2>
-        <dl className="mt-6 grid gap-6">
-          {feature.faq.map((entry) => (
-            <div key={entry.question}>
-              <dt className="text-lg font-medium">{entry.question}</dt>
-              <dd className="mt-1">
-                <Markdown source={entry.answer} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <FeatureDocs docs={feature.docSlugs} />
+      <FeatureQuestions faq={feature.faq} />
 
       {feature.group ? (
         <>
@@ -375,28 +303,5 @@ function FeaturePage() {
         </>
       ) : null}
     </article>
-  );
-}
-
-function PointList({
-  id,
-  heading,
-  items,
-}: {
-  id: string;
-  heading: string;
-  items: readonly string[];
-}) {
-  return (
-    <section aria-labelledby={id} className="mt-12 border-t border-border pt-10">
-      <h2 id={id} className="text-2xl font-medium tracking-tight sm:text-3xl">
-        {heading}
-      </h2>
-      <ul className="mt-5 list-disc space-y-2.5 pl-5 leading-relaxed text-muted-foreground marker:text-brand">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </section>
   );
 }

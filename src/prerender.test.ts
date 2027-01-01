@@ -995,7 +995,12 @@ describeBuilt('prerendered pages', () => {
         dateModified: feature.updatedOn,
       });
       const header = html.match(/<article\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? '';
-      if (feature.pricingCta) {
+      if (feature.lead) {
+        expect(header).toContain('href="#plan"');
+        expect(header).toContain(`src="/product/${feature.lead.picture.name}.webp"`);
+        expect(html).toContain('id="plan"');
+        expect(html).not.toContain('id="comparison-title"');
+      } else if (feature.pricingCta) {
         expect(header).toContain('href="/pricing"');
         expect(header).not.toContain('href="/signup"');
         expect(md).toContain('](https://gregale.dev/pricing)');
