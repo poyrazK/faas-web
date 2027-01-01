@@ -1,1 +1,20 @@
-{}
+{
+  "ai-gateway-evaluation": "docs/ai-gateway-evaluation.md",
+  "ai-gateway-ci": "docs/ai-gateway-ci.md",
+  "old-browser-tabs": "docs/old-browser-tabs.md",
+  "migration-check": "docs/migration-check.md",
+  "release-notes": "docs/release-notes.md",
+  "release-report": "docs/release-report.md",
+  "visual-checks": "docs/visual-checks.md",
+  "sandbox-images-in-code": "docs/sandbox-images-in-code.md",
+  "sandbox-dev": "docs/sandbox-dev.md",
+  "sandbox-agent-frameworks": "docs/sandbox-agent-frameworks.md",
+  "sandbox-folders": "docs/sandbox-folders.md",
+  "sandbox-job-pull-requests": "docs/sandbox-job-pull-requests.md",
+  "add-agent-to-site": "docs/add-agent-to-site.md",
+  "functions-image-in-code": "docs/functions-image-in-code.md",
+  "functions-batching": "docs/functions-batching.md",
+  "issues-automatic-capture": "docs/issues-automatic-capture.md",
+  "slos": "docs/slos.md",
+  "workers": "docs/workers.md"
+}
