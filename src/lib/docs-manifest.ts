@@ -3263,6 +3263,13 @@ export const DOC_SECTIONS: DocSection[] = [
           'Run agent code in a microVM session: how to start, what the open beta includes, and the limits on every plan, Free included.',
       },
       {
+        slug: 'sandbox-job-pull-requests',
+        source: 'docs/sandbox-job-pull-requests.md',
+        title: 'Run sandbox jobs on pull requests',
+        summary:
+          'Test pull requests, pushes and schedules in a fresh sandbox, and deploy from a branch with secrets.',
+      },
+      {
         slug: 'sandbox-docker',
         source: 'docs/sandbox-docker.md',
         title: 'Run Docker in a sandbox',
