@@ -121,7 +121,7 @@ function MoreSection({ section }: { section: MoreProductSection }) {
     <ListSection id={section.id} heading={section.heading}>
       {section.products.map((product) => (
         <li key={product.title}>
-          <Link to={moreProductHref(product)} className={CARD}>
+          <Link to={moreProductHref(product)} hash={product.section} className={CARD}>
             <CardBody
               category={product.category}
               title={product.title}

@@ -13,6 +13,8 @@ interface FeatureBase {
   caption: string;
   /** Guide under `/docs`. */
   doc?: string;
+  /** Heading in the guide to open it at, when the product is one part of it. */
+  section?: string;
   /** Product page under `/features`. */
   page?: string;
   /** Hub page, for a product that has one. */
@@ -450,7 +452,7 @@ gregale dlq replay shop --all`,
         code: `# Live, but with no visitors. Prints a link to try it
 gregale deploy --no-traffic
 
-# One visitor in five
+# One request in five
 gregale release traffic set --app shop \\
   --release v6 --percent 20`,
         caption: 'Nobody, some, then everybody.',
@@ -481,7 +483,7 @@ gregale environment create shop staging \\
 # Release only there
 gregale deploy --project --env staging`,
         caption: 'Try it there, then release it here.',
-        doc: 'environment-branches',
+        doc: 'project-environments',
         page: 'environments',
       },
       {
@@ -560,7 +562,6 @@ gregale app exec shop --detach -- \\
 # Latency:    p50=6.0ms p95=372.3ms p99=474.5ms
 # Error rate: 2.36%`,
         caption: 'Output from one of our test apps.',
-        doc: 'debug-status',
         page: 'metrics-and-logs',
       },
       {
@@ -618,6 +619,7 @@ gregale insight funnel get --project shop \\
   --window 72h signup add_to_cart order_completed`,
         caption: 'One question, answered in the terminal.',
         doc: 'flags',
+        section: 'analyze-product-events',
         page: 'product-analytics',
       },
       {
@@ -717,8 +719,11 @@ gregale edge rule create --app my-api --kind headers \\
   --headers-response-set 'X-Frame-Options:DENY'
 
 # This frontend may call the API
-gregale edge cors allow my-api https://app.example.com`,
-        caption: 'The same rule for every response.',
+gregale edge rule create --app my-api --kind cors \\
+  --match-host @app --match-path '/**' \\
+  --cors-allow-origin https://app.example.com \\
+  --cors-allow-method GET --cors-allow-method POST`,
+        caption: 'Two rules, and no change in the app.',
         doc: 'security-headers',
       },
       {
@@ -732,7 +737,7 @@ gregale edge rule create --app my-api --kind validate \\
   --match-host @app --match-path /users \\
   --match-method POST \\
   --validate-schema @user.schema.json`,
-        caption: 'Watch first, then refuse.',
+        caption: 'A wrong request stops here, with a clear answer.',
         doc: 'edge-request-validation',
       },
       {
@@ -853,25 +858,27 @@ gregale key create shop-agent --agent \\
 Undo everything you changed on Gregale in the last two hours. Show me the plan first.`,
         caption: 'The plan comes first.',
         doc: 'agent-undo',
+        section: 'an-agent-undoing-its-own-changes',
       },
       {
         id: 'agent-budgets',
         title: 'Agent budgets',
         line: 'Past the limit, it asks a person.',
         description:
-          'An agent can add servers that run all day. Each agent has a monthly budget for that, and a change that goes past it waits for a person.',
+          'An agent can add servers that run all day. Each agent has a monthly budget for that, and a change that goes past it waits for a person. From the Hobby plan up.',
         code: `# No agent of the team may add more than $100 a month
 gregale org agent policy set --org acme \\
   --agents allow --max-budget 100`,
         caption: 'A person approves what costs more.',
         doc: 'agent-budget',
+        section: 'cap-every-agent-in-an-organization',
       },
       {
         id: 'sandboxes',
         title: 'Sandboxes',
         line: 'A computer of its own for risky code.',
         description:
-          'Let an agent or a test run commands, change files and open ports in its own virtual machine. It freezes when it goes quiet, and frozen time is free.',
+          'Let an agent or a test run commands, change files and open ports in its own virtual machine. It closes after 10 quiet minutes. From the Hobby plan up it can freeze instead, and frozen time is free.',
         code: `# Start one
 gregale sandbox session create --kind ephemeral
 
@@ -900,9 +907,11 @@ gregale sandbox session exec SANDBOX_ID -- uname -a`,
         code: `# Version 2 answers one call in ten
 gregale ai prompts canary support-reply 2 --percent 10
 
-# It was better, or it was not
-gregale ai prompts promote support-reply 2
-gregale ai prompts rollback support-reply`,
+# It was better: every call gets it
+gregale ai prompts canary support-reply promote
+
+# It was not: version 1 answers every call again
+gregale ai prompts canary support-reply stop`,
         caption: 'A prompt gets releases too.',
         doc: 'ai-gateway-managed-prompts',
       },

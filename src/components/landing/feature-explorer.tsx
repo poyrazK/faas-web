@@ -163,12 +163,15 @@ export function FeatureExplorer() {
     setInteracted(true);
     setSelection({ ...selection, feature: index });
   };
-  // On a phone the detail sits below every tile, so a tap has to bring it into view.
-  const revealDetail = () => {
+  // The detail sits below every tile on a phone and can be above the lower tiles on wider
+  // screens, so choosing a product has to bring its start into view.
+  const revealDetail = (animated: boolean) => {
     const detail = detailRef.current;
-    if (!detail || detail.getBoundingClientRect().top <= window.innerHeight - 160) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    detail.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    if (!detail) return;
+    const { top } = detail.getBoundingClientRect();
+    if (top >= 0 && top <= window.innerHeight - 160) return;
+    const smooth = animated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    detail.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
   };
 
   useLayoutEffect(() => {
@@ -212,6 +215,8 @@ export function FeatureExplorer() {
     event.preventDefault();
     selectFeature(next);
     featureRefs.current[next]?.focus();
+    // No animation: a held arrow key would queue one scroll after another.
+    revealDetail(false);
   };
 
   return (
@@ -290,7 +295,7 @@ export function FeatureExplorer() {
                 tabIndex={selection.feature === index ? 0 : -1}
                 onClick={() => {
                   selectFeature(index);
-                  revealDetail();
+                  revealDetail(true);
                 }}
                 onKeyDown={(event) => navigateFeature(event, index)}
                 className="feature-choice"
@@ -347,7 +352,12 @@ export function FeatureExplorer() {
                   </Link>
                 )}
                 {feature.doc && (
-                  <Link to="/docs/$slug" params={{ slug: feature.doc }} className="feature-guide">
+                  <Link
+                    to="/docs/$slug"
+                    params={{ slug: feature.doc }}
+                    hash={feature.section}
+                    className="feature-guide"
+                  >
                     Read the guide <ArrowRight aria-hidden="true" />
                   </Link>
                 )}

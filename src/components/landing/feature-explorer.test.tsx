@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { withRouter } from '@/test/router';
+import { extractHeadings } from '@/lib/doc-markdown';
+import { docSource } from '@/lib/docs-content';
 import { findDoc } from '@/lib/docs-manifest';
 import { FEATURES, findFeature } from '@/lib/features';
 import { FeatureExplorer } from './feature-explorer';
@@ -51,7 +53,7 @@ describe('feature explorer', () => {
     );
   });
 
-  it('brings the explanation into view only when it is below the screen', async () => {
+  it('brings the explanation into view when it is below or above the screen', async () => {
     const user = userEvent.setup();
     renderFeatures();
     await screen.findByRole('tab', { name: 'Source deploys' });
@@ -67,6 +69,15 @@ describe('feature explorer', () => {
     top.mockReturnValue({ ...new DOMRect(), top: window.innerHeight + 200 });
     await user.click(screen.getByRole('tab', { name: 'Scale to zero' }));
     expect(scroll).toHaveBeenCalledOnce();
+
+    top.mockReturnValue({ ...new DOMRect(), top: -300 });
+    await user.click(screen.getByRole('tab', { name: 'Custom domains' }));
+    expect(scroll).toHaveBeenCalledTimes(2);
+
+    // Choosing with the keyboard shows the explanation too, without an animation.
+    await user.keyboard('{Home}');
+    expect(scroll).toHaveBeenCalledTimes(3);
+    expect(scroll).toHaveBeenLastCalledWith({ behavior: 'instant', block: 'start' });
   });
 
   it('says what each product does on its tile and starts each category at its first', async () => {
@@ -229,6 +240,13 @@ describe('feature explorer', () => {
     expect(slugs).toContain('secrets');
     // Request tracing is not open to every account, so the page offers logs.
     expect(slugs).not.toContain('tracing');
-    for (const slug of slugs) expect(findDoc(slug), slug).toBeDefined();
+    for (const link of slugs) {
+      const [slug, section] = link.split('#');
+      expect(findDoc(slug), link).toBeDefined();
+      if (section) {
+        const ids = extractHeadings(docSource(slug)!).map((heading) => heading.id);
+        expect(ids, link).toContain(section);
+      }
+    }
   });
 });

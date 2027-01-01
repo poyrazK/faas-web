@@ -11,6 +11,8 @@ export interface MoreProduct {
   summary: string;
   /** Published guide under `/docs`. */
   doc?: string;
+  /** Heading in the guide to open it at, when the product is one part of it. */
+  section?: string;
   /** Hub page, for a product that has one. */
   path?: '/integrations' | '/templates';
 }
@@ -51,21 +53,23 @@ export const AGENT_PRODUCTS: MoreProductSection = {
       summary:
         'See what one agent changed and take it back: settings, deploys, traffic and most things it created or deleted. You see the plan before anything moves.',
       doc: 'agent-undo',
+      section: 'an-agent-undoing-its-own-changes',
     },
     {
       title: 'Agent budgets',
       category: 'AI',
-      plans: ALL_PLANS,
+      plans: PAID_PLANS,
       summary:
         'Each agent has a monthly budget for servers that run all day. A change that goes past it waits until a person approves it.',
       doc: 'agent-budget',
+      section: 'cap-every-agent-in-an-organization',
     },
     {
       title: 'Sandboxes',
       category: 'AI',
       plans: ALL_PLANS,
       summary:
-        'Give an agent or a test its own virtual machine to run commands, change files and open ports. It freezes when it goes quiet, and frozen time is free.',
+        'Give an agent or a test its own virtual machine to run commands, change files and open ports. It closes after 10 quiet minutes; from Hobby it can freeze instead, and frozen time is free.',
       doc: 'sandbox-beta',
     },
     {
@@ -137,7 +141,8 @@ export const EXTRA_PRODUCTS: MoreProductSection = {
       plans: ALL_PLANS,
       summary:
         'Give one exact release its own address, so a tester or a partner keeps seeing the same version while you ship the next.',
-      doc: 'deploy-from-github',
+      doc: 'rollouts-dark-deploy',
+      section: 'give-it-a-stable-hostname',
     },
     {
       title: 'gRPC and streaming',
