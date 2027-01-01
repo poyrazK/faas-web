@@ -328,8 +328,7 @@ export function useOutboundAIAlerts(accountId: string, id: string, enabled = tru
 export function useOutboundAIRoutes(accountId: string, enabled = true) {
   return useQuery({
     queryKey: [...outboundKey(accountId), 'ai-routes'],
-    queryFn: async ({ signal }) =>
-      (await unwrap(api.GET('/v1/outbound/ai-routes', { signal }))).items,
+    queryFn: async ({ signal }) => unwrap(api.GET('/v1/outbound/ai-routes', { signal })),
     enabled: Boolean(accountId && enabled),
     retry: retryPolicy,
   });

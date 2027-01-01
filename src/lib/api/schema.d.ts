@@ -3051,6 +3051,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/outbound/ai-routes/{route}/comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect a comparison or approve a quoted test run.
+         * @description Requires MFA, deploy write, AI content read and the AI gateway comparison release flag. Without a quote no inference occurs. Prices use USD millicents.
+         */
+        post: operations["compareOutboundAIModels"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/outbound/ai-routes/{route}/comparisons/{comparison}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+                comparison: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a comparison and its redacted pairs.
+         * @description Requires MFA, AI content read and the AI gateway comparison release flag. Runs expire after 30 minutes.
+         */
+        get: operations["getOutboundAIComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/outbound/ai-routes/{route}/evaluations": {
         parameters: {
             query?: never;
@@ -3338,6 +3383,264 @@ export interface paths {
          */
         get: operations["listAIDeployments"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List task canaries for the app.
+         * @description Private pilot. Requires MFA and read scope.
+         */
+        get: operations["listAITaskRollouts"];
+        put?: never;
+        /**
+         * Approve enrollment in a pinned task canary.
+         * @description Private pilot. Requires MFA and deploy-write scope.
+         */
+        post: operations["launchAITaskRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Forecast the sample and cost of a task canary.
+         * @description Read-only private pilot. Requires MFA and read scope. Never starts a rollout.
+         */
+        post: operations["planAITaskRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote or approve a simulated support agent trial.
+         * @description Private pilot. Requires MFA, deploy write and AI content read. Submit the quoted request unchanged to approve one paid job. No customer tools are invoked.
+         */
+        post: operations["prepareAIAgentTrial"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/trials/{trial}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                trial: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Inspect a simulated support agent trial.
+         * @description Private pilot. Requires MFA, read and AI content read. Reports expire after one day.
+         */
+        get: operations["getAIAgentTrial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/agent-pins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve the deployment and revisions for an agent rehearsal.
+         * @description Read-only private pilot. Requires MFA and read scope. Never starts a rollout.
+         */
+        post: operations["getAITaskAgentPins"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/{rollout}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                rollout: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Review a task canary decision and live evidence.
+         * @description Private pilot. Requires MFA and read scope.
+         */
+        get: operations["reviewAITaskRollout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-rollouts/{rollout}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                rollout: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote a reviewed revision or stop new candidate assignments.
+         * @description Private pilot. Requires MFA and deploy-write scope.
+         */
+        post: operations["decideAITaskRollout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-task-studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List the active studies for this app.
+         * @description Private pilot. Requires MFA and read scope.
+         */
+        get: operations["listAITaskStudies"];
+        put?: never;
+        /**
+         * Pin a pair of routes and thresholds for one task type.
+         * @description Private pilot. Requires MFA and deploy-write scope.
+         */
+        post: operations["createAITaskStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-task-studies/{study}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare AI spend and task outcomes by assigned route.
+         * @description Private pilot. Requires MFA and read scope.
+         */
+        get: operations["getAITaskReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-task-studies/{study}/tasks/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+                task: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign one task UUID to a stable route and trace.
+         * @description Private pilot. Requires MFA and deploy-write scope.
+         */
+        put: operations["startAITask"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/apps/{slug}/ai-task-studies/{study}/tasks/{task}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+                task: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record one immutable terminal event.
+         * @description Private pilot. Requires MFA and deploy-write scope.
+         */
+        put: operations["reportAITaskOutcome"];
         post?: never;
         delete?: never;
         options?: never;
@@ -55449,6 +55752,8 @@ export interface components {
         };
         /** @description A route's model canary. target is the 1-based route position tried first by percent of the route's calls, chosen per X-Gregale-AI-Session, else X-Gregale-AI-User, else at random. The outbound gateway rolls the canary back when, after min_calls canary attempts in the window, its error rate exceeds the first target's by more than max_error_rate_increase percentage points, or its mean time to first byte by more than max_latency_increase_percent. */
         OutboundAIRouteCanary: {
+            max_cost_increase_percent?: number;
+            max_flagged_rate_increase?: number;
             target: number;
             percent: number;
             max_error_rate_increase: number;
@@ -55457,7 +55762,7 @@ export interface components {
             window_minutes: number;
             /** @enum {string} */
             state: "active" | "rolled_back";
-            reason: ("error_rate" | "latency") | null;
+            reason: ("error_rate" | "latency" | "cost_per_call" | "flagged_rate") | null;
             /** Format: date-time */
             started_at: string;
             /** Format: date-time */
@@ -55465,6 +55770,13 @@ export interface components {
         };
         /** @description Start or replace a route's model canary. Omitted margins take their defaults: 5 error-rate points, 50 calls, 30 minutes, and no latency margin. */
         PutOutboundAIRouteCanaryRequest: {
+            /**
+             * Format: uuid
+             * @description Start a 5% canary for a passing comparison of the current targets.
+             */
+            comparison_id?: string;
+            max_cost_increase_percent?: number;
+            max_flagged_rate_increase?: number;
             /** @description The 1-based route position tried first. */
             target: number;
             percent: number;
@@ -55475,6 +55787,8 @@ export interface components {
         };
         /** @description One target's settled attempts in a canary's or a strategy's window. Errors are attempts with a provider status of 400 or above; mean_ttfb_ms averages successful attempts that received a first byte, and mean_cost_millicents is the cost per successful attempt; each is null without one. */
         OutboundAIRouteTargetStats: {
+            /** Format: int64 */
+            flagged_calls?: number;
             target: number;
             /** Format: int64 */
             calls: number;
@@ -55583,6 +55897,393 @@ export interface components {
         OutboundAIEvaluationList: {
             items: components["schemas"]["OutboundAIEvaluation"][];
         };
+        AITaskRolloutLaunch: components["schemas"]["AITaskRolloutConfig"] & {
+            /** @description Required instead of ci when agent checks are enabled. */
+            agent_receipt?: string;
+        };
+        AIAgentTrialRequest: {
+            config: components["schemas"]["AITaskRolloutConfig"];
+            suite: {
+                /** @enum {integer} */
+                version: 1;
+                order: number;
+                refund_cents: number;
+            };
+            repeats: number;
+            max_seconds: number;
+            budget_millicents: number;
+            /** Format: uuid */
+            id?: string;
+            quote?: string;
+            /** Format: int64 */
+            issued_at?: number;
+        };
+        AIAgentTrialTarget: {
+            /** Format: uuid */
+            integration_id: string;
+            model: string;
+            price_sha256: string;
+            /** Format: int64 */
+            per_call_millicents: number;
+        };
+        AIAgentTrialArm: {
+            passed: number;
+            failed: number;
+            inconclusive: number;
+            consistent_cases: number;
+            /** Format: int64 */
+            charged_or_reserved_millicents: number;
+            trials: {
+                case: string;
+                repeat: number;
+                /** @enum {string} */
+                status: "passed" | "failed" | "inconclusive";
+                steps: {
+                    step: number;
+                    action: string;
+                    arguments?: string;
+                    simulated_writes: number;
+                    reason: string;
+                    served_model?: string;
+                }[];
+            }[] | null;
+        };
+        AIAgentTrialJob: {
+            /** @enum {string} */
+            state: "ready" | "pending" | "running" | "done" | "interrupted";
+            stale?: boolean;
+            plan: {
+                request: components["schemas"]["AIAgentTrialRequest"];
+                pins: components["schemas"]["AITaskAgentPins"];
+                control: components["schemas"]["AIAgentTrialTarget"];
+                candidate: components["schemas"]["AIAgentTrialTarget"];
+                prompt_sha256: string;
+                schema_sha256: string;
+                recipe_sha256: string;
+                max_calls: number;
+                /** Format: int64 */
+                max_millicents: number;
+            };
+            report?: {
+                /** @enum {string} */
+                source: "model_simulation";
+                /** @enum {string} */
+                action: "hold" | "inconclusive" | "consider_manual_canary";
+                stop?: string;
+                calls: number;
+                control: components["schemas"]["AIAgentTrialArm"];
+                candidate: components["schemas"]["AIAgentTrialArm"];
+            };
+        };
+        AITaskAgentPins: {
+            /** Format: uuid */
+            account_id: string;
+            /** Format: uuid */
+            app_id: string;
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: uuid */
+            build_id: string;
+            commit_sha: string;
+            /** Format: uuid */
+            prompt_id: string;
+            prompt_version: number;
+            /** Format: uuid */
+            control_route: string;
+            /** Format: int64 */
+            control_revision_us: number;
+            /** Format: uuid */
+            candidate_route: string;
+            /** Format: int64 */
+            candidate_revision_us: number;
+            task_type: string;
+            success_rule: string;
+        };
+        AITaskQualityArm: {
+            tasks: number;
+            passed: number;
+            /** @description Quality passes per 100 assigned tasks. */
+            pass_percent: number | null;
+            /** @description All measured AI spend divided by quality passes. */
+            millicents_per_pass: number | null;
+        };
+        AITaskQualityProjection: {
+            control: components["schemas"]["AITaskQualityArm"];
+            candidate: components["schemas"]["AITaskQualityArm"];
+            /** @description Candidate minus control in percentage points. */
+            pass_gap_pp: number | null;
+            /** Format: int64 */
+            passes_to_beat_control: number | null;
+            /** Format: int64 */
+            additional_passes: number | null;
+            /** @enum {string} */
+            break_even_status: "unknown" | "free_control" | "above_completions" | "more_passes" | "already_cheaper";
+        };
+        /** @description Observation only. Manual promotion always uses the original recommendation. */
+        AITaskQualityReview: components["schemas"]["AITaskQualityProjection"] & {
+            pass_gap_lower_95_pp: number | null;
+            pass_gap_upper_95_pp: number | null;
+            savings_millicents_per_pass: number | null;
+            lower_95_millicents: number | null;
+            upper_95_millicents: number | null;
+            /** @enum {string} */
+            action: "suggest_candidate" | "keep_control" | "inconclusive";
+            reasons: string[];
+            disagrees: boolean;
+        };
+        AITaskPlanRequest: {
+            config: components["schemas"]["AITaskRolloutConfig"];
+            eligible_per_day: number;
+            expected_completion_percent: number;
+            quality_failures: number;
+            /** @description Optional control misses for projections with max_pass_loss_pp. */
+            control_quality_failures?: number;
+            control_millicents?: number;
+            candidate_millicents?: number;
+            /** Format: uuid */
+            history_id?: string;
+        };
+        AITaskPlan: {
+            /** @enum {string} */
+            status: "in_reach" | "short_sample" | "beyond_window" | "above_cap" | "impossible_threshold" | "completion_assumption";
+            eligible_tasks: number;
+            capped: boolean;
+            assignments_per_arm: number;
+            completions_per_arm: number;
+            quality_minimum: number | null;
+            quality_minimum_one_more: number | null;
+            quality_cost?: components["schemas"]["AITaskQualityProjection"];
+            minimum_enrollment_minutes: number | null;
+            review_after_minutes: number;
+            completion_lower_percent: number | null;
+            quality_lower_percent: number | null;
+            /** Format: int64 */
+            control_spend_millicents: number | null;
+            /** Format: int64 */
+            candidate_spend_millicents: number | null;
+            simulation?: {
+                trials: number;
+                clear: number;
+                quality_cost_clear?: number;
+                control_tasks: number;
+                candidate_tasks: number;
+            };
+        };
+        AITaskRolloutConfig: components["schemas"]["AITaskConfig"] & {
+            /** Format: uuid */
+            deployment_id: string;
+            /** Format: uuid */
+            prompt_id: string;
+            prompt_version: number;
+            enrollment_minutes: number;
+            /** @description Optional maximum drop in passes per 100 assigned tasks. Fixed at launch for observation only. */
+            max_pass_loss_pp?: number;
+            success_rule: string;
+            /** Format: uuid */
+            comparison_id?: string;
+            ci?: {
+                run: string;
+                suite: string;
+                version: number;
+                digest: string;
+                /** @description Operator attestation for this reviewed manifest. */
+                passed: boolean;
+            };
+        };
+        AITaskRollout: {
+            /** Format: uuid */
+            id: string;
+            config: components["schemas"]["AITaskRolloutConfig"];
+            agent_run?: string;
+            prompt: string;
+            /** Format: date-time */
+            control_revision: string;
+            /** Format: date-time */
+            candidate_revision: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            closes_at: string;
+            /** @enum {string} */
+            state: "running" | "promoted" | "stopped";
+            reason: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            decided_at: string | null;
+        };
+        AITaskRolloutList: {
+            items: components["schemas"]["AITaskRollout"][];
+            planner_enabled?: boolean;
+            agent_checks_enabled?: boolean;
+            agent_trials_enabled?: boolean;
+            quality_cost_enabled?: boolean;
+            fallback_analysis_enabled?: boolean;
+        };
+        AITaskRolloutDecision: {
+            /** @enum {string} */
+            action: "stop" | "promote";
+            /** Format: int64 */
+            revision: number;
+        };
+        /** @description Exclusive task bucket. Passes require a completed task and positive app verdict. Recorded spend includes all positions and failed work. */
+        AITaskFallbackGroup: {
+            tasks: number;
+            passed: number;
+            /** @description Assigned tasks still lacking an outcome including overdue reports. */
+            unreported: number;
+            /** Format: int64 */
+            recorded_millicents: number;
+        };
+        /** @description A later position establishes observed fallback use, including a cached response. Without that evidence a task with incomplete settlement is unverified. */
+        AITaskFallbackArm: {
+            primary_only: components["schemas"]["AITaskFallbackGroup"];
+            with_fallback: components["schemas"]["AITaskFallbackGroup"];
+            unverified: components["schemas"]["AITaskFallbackGroup"];
+            /** @description Tasks with missing charges or incomplete settlement. */
+            incomplete_settlements: number;
+            logical_calls: number;
+            fallback_calls: number;
+            /**
+             * Format: int64
+             * @description Recorded charges on positions after the primary only.
+             */
+            backup_millicents: number;
+            /** Format: int64 */
+            primary_retries: number;
+            /** Format: int64 */
+            backup_retries: number;
+            /** Format: int64 */
+            primary_cache_hits: number;
+            /** Format: int64 */
+            backup_cache_hits: number;
+        };
+        /** @description Optional observational breakdown by assigned route. Never consulted for promotion. */
+        AITaskFallbackReview: {
+            control: components["schemas"]["AITaskFallbackArm"];
+            candidate: components["schemas"]["AITaskFallbackArm"];
+        };
+        AITaskRolloutReview: {
+            rollout: components["schemas"]["AITaskRollout"];
+            quality_cost?: components["schemas"]["AITaskQualityReview"];
+            fallback_analysis?: components["schemas"]["AITaskFallbackReview"];
+            report: components["schemas"]["AITaskReport"];
+            /** Format: date-time */
+            matures_at: string;
+            eligible_tasks: number;
+            open_calls: number;
+            control_fallback_percent: number;
+            candidate_fallback_percent: number;
+            targets: {
+                arm: string;
+                /** Format: uuid */
+                integration_id: string;
+                model: string;
+                position: number;
+                calls: number;
+                failures: number;
+                /** Format: int64 */
+                ai_spend_millicents: number;
+            }[];
+        };
+        AITaskConfig: {
+            task_type: string;
+            /** Format: uuid */
+            control_route: string;
+            /** Format: uuid */
+            candidate_route: string;
+            min_completion_percent: number;
+            min_quality_percent: number;
+            max_p95_ms: number;
+            deadline_minutes: number;
+        };
+        AITaskStudy: components["schemas"]["AITaskConfig"] & {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            created_at: string;
+            routes_current: boolean;
+        };
+        AITaskStudyList: {
+            items: components["schemas"]["AITaskStudy"][];
+        };
+        AITaskAssignment: {
+            /** Format: uuid */
+            task_id: string;
+            trace_id: string;
+            /** Format: uuid */
+            route_id: string;
+            /** @enum {string} */
+            arm: "control" | "candidate";
+            /** Format: date-time */
+            started_at: string;
+        };
+        AITaskOutcome: {
+            /** Format: uuid */
+            event_id: string;
+            /** @enum {string} */
+            status: "completed" | "failed";
+            /** @description Required only for a completed task. */
+            quality_passed?: boolean;
+        };
+        AITaskMetrics: {
+            /** Format: int64 */
+            tasks: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            missing: number;
+            /** Format: int64 */
+            pending: number;
+            /** Format: int64 */
+            quality_passed: number;
+            /** Format: int64 */
+            gateway_calls: number;
+            /** Format: int64 */
+            provider_attempts: number;
+            /** Format: int64 */
+            failed_calls: number;
+            /** Format: int64 */
+            without_calls: number;
+            /** Format: int64 */
+            uncertain_spend_tasks: number;
+            /** Format: int64 */
+            off_route_tasks: number;
+            /** Format: int64 */
+            ai_spend_millicents: number;
+            ai_millicents_per_completion: number | null;
+            completion_percent: number;
+            outcome_coverage_percent: number;
+            quality_percent: number | null;
+            p50_completion_ms: number | null;
+            p95_completion_ms: number | null;
+        };
+        AITaskGroup: components["schemas"]["AITaskMetrics"] & {
+            /** @enum {string} */
+            arm: "control" | "candidate";
+            /** @enum {string} */
+            dimension: "model" | "prompt_version" | "deployment";
+            value: string;
+        };
+        AITaskRecommendation: {
+            /** @enum {string} */
+            action: "keep_control" | "suggest_candidate";
+            reasons: string[];
+            estimated_savings_millicents_per_completion: number | null;
+            lower_95_millicents: number | null;
+            upper_95_millicents: number | null;
+        };
+        AITaskReport: {
+            study: components["schemas"]["AITaskStudy"];
+            /** Format: date-time */
+            as_of: string;
+            control: components["schemas"]["AITaskMetrics"];
+            candidate: components["schemas"]["AITaskMetrics"];
+            groups: components["schemas"]["AITaskGroup"][];
+            recommendation: components["schemas"]["AITaskRecommendation"];
+        };
         /** @description Issue an access token for an app. expires_in_hours defaults to 168 (7 days). integration_ids narrows the token to listed AI integrations bound to the app; empty allows every AI integration bound to the app and the account's routes. */
         CreateOutboundAIAccessTokenRequest: {
             name: string;
@@ -55662,8 +56363,83 @@ export interface components {
             access_token: components["schemas"]["OutboundAIAccessToken"];
             token: string;
         };
+        /** @description Supply text fixtures or select logged calls by app and optional feature. Omit quote to preview. */
+        AIComparisonRequest: {
+            target: number;
+            model?: string;
+            /** Format: uuid */
+            judge_integration_id: string;
+            judge_model: string;
+            /** Format: uuid */
+            app_id?: string;
+            /** @description Exact model returned by the provider in the baseline log. */
+            capture_model?: string;
+            feature?: string;
+            capture_ids?: string[];
+            fixtures?: string[];
+            /** Format: int64 */
+            budget_millicents: number;
+            max_loss_rate: number;
+            require_json?: boolean;
+            expected?: {
+                [key: string]: unknown;
+            };
+            quote?: string;
+        };
+        AIComparisonTarget: {
+            /** Format: uuid */
+            integration_id: string;
+            provider: string;
+            model: string;
+            /** Format: int64 */
+            estimate_millicents: number;
+        };
+        AIComparisonAnswer: {
+            text?: string;
+            /** Format: int64 */
+            cost_millicents: number;
+            /** Format: int64 */
+            ttfb_ms: number | null;
+            error: boolean;
+            valid?: boolean;
+        };
+        AIComparisonPair: {
+            id: string;
+            baseline: components["schemas"]["AIComparisonAnswer"];
+            candidate: components["schemas"]["AIComparisonAnswer"];
+            verdict: string;
+        };
+        AIComparison: {
+            /** Format: uuid */
+            id?: string;
+            target: number;
+            /** @enum {string} */
+            state: "ready" | "pending" | "running" | "done" | "failed";
+            baseline: components["schemas"]["AIComparisonTarget"];
+            candidate: components["schemas"]["AIComparisonTarget"];
+            judge: components["schemas"]["AIComparisonTarget"];
+            previews?: {
+                [key: string]: string;
+            };
+            eligible?: string[];
+            excluded?: {
+                [key: string]: number;
+            };
+            quote?: string;
+            /** @enum {string} */
+            verdict?: "pass" | "fail" | "inconclusive";
+            reason?: string;
+            scored: number;
+            losses: number;
+            /** Format: int64 */
+            spent_millicents: number;
+            pairs?: components["schemas"]["AIComparisonPair"][];
+        };
         /** @description The account's AI routes. */
         OutboundAIRouteList: {
+            comparison_enabled?: boolean;
+            task_rollouts_enabled?: boolean;
+            task_outcomes_enabled?: boolean;
             items: components["schemas"]["OutboundAIRoute"][];
         };
         /** @description A new AI route with a DNS-label name, an optional format and 1 to 5 ordered targets. */
@@ -67224,6 +68000,7 @@ export interface components {
         };
         /** @description One deployment: id, app, source ref, build status, commit SHA, and lifecycle timestamps. The optional `has_overrides` and `override_*` fields are the persisted echo of the create-time overrides object; they round-trip via `GET /v1/apps/{slug}/deployments/{id}` so a customer can audit what their last deploy pinned. Env values are NEVER echoed — only the keys (`override_env_keys`); env_secrets refs ARE echoed because the ref shape is non-secret by design. */
         DeploymentResponse: {
+            task_rollouts_enabled?: boolean;
             canary_cache_preflight?: components["schemas"]["DeploymentCachePreflight"];
             canary_cache_preparation?: components["schemas"]["CanaryCachePreparation"];
             /** @description Read-only diagnostics included by GET /v1/deployments/{id}; absent on older servers and other response surfaces. */
@@ -112490,6 +113267,90 @@ export interface operations {
             503: components["responses"]["ServiceUnavailable"];
         };
     };
+    compareOutboundAIModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Eligible examples or a cost estimate. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIComparison"];
+                };
+            };
+            /** @description The approved run was queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["AIGatewayPlanGated"];
+            403: components["responses"]["AIGatewayUnavailable"];
+            404: components["responses"]["NotFound"];
+            /** @description Quote is stale. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Evaluation quota exhausted. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getOutboundAIComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route: string;
+                comparison: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["AIGatewayPlanGated"];
+            403: components["responses"]["AIGatewayUnavailable"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     listOutboundAIEvaluations: {
         parameters: {
             query?: never;
@@ -112885,6 +113746,411 @@ export interface operations {
             402: components["responses"]["AIGatewayPlanGated"];
             403: components["responses"]["AIGatewayUnavailable"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAITaskRollouts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskRolloutList"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    launchAITaskRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskRolloutLaunch"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskRollout"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    planAITaskRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskPlan"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    prepareAIAgentTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AIAgentTrialRequest"];
+            };
+        };
+        responses: {
+            /** @description Unpaid quote. Review the pins, synthetic inputs and reservation limit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIAgentTrialJob"];
+                };
+            };
+            /** @description One approved job queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIAgentTrialJob"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAIAgentTrial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                trial: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trial state and redacted evidence when complete. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AIAgentTrialJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAITaskAgentPins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskRolloutConfig"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskAgentPins"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reviewAITaskRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                rollout: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskRolloutReview"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    decideAITaskRollout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                rollout: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskRolloutDecision"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskRollout"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listAITaskStudies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskStudyList"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createAITaskStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskConfig"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskStudy"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAITaskReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskReport"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startAITask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AITaskAssignment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    reportAITaskOutcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                study: string;
+                task: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AITaskOutcome"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { useCapabilityAccess } from '@/lib/api/capabilities';
 import { deploymentPhase, isDeploymentTerminal } from '@/lib/deployment-status';
@@ -17,6 +25,9 @@ import { releaseName } from './release-header';
 import { CanaryCachePreflight } from './canary-cache-preflight';
 import type { ReleaseContext } from './release-page';
 
+const DeploymentTaskCanaries = lazy(() =>
+  import('../outbound/task-canaries').then((m) => ({ default: m.DeploymentTaskCanaries }))
+);
 export type RolloutGroup = 'now' | 'move' | 'approval' | 'recover' | 'stages';
 
 /**
@@ -41,6 +52,11 @@ export function RolloutPopup({ ctx }: { ctx: ReleaseContext }) {
     <div className="flex flex-col gap-6">
       <Group id="now" title="Now" lead="Where this release's rollout stands.">
         <DeploymentRolloutState deployment={deployment} />
+        {deployment.task_rollouts_enabled && (
+          <Suspense fallback={null}>
+            <DeploymentTaskCanaries slug={slug} deployment={deployment.id} />
+          </Suspense>
+        )}
         <CanaryCachePreflight slug={slug} deployment={deployment} />
         <RolloutObservation slug={slug} deployment={deployment} />
       </Group>

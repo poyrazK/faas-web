@@ -1,5 +1,5 @@
 import { formatPercent } from '@/lib/usage-format';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { CapabilityNotice } from '@/components/dashboard/capability-notice';
 import {
   EmptyState,
@@ -31,6 +31,17 @@ import { AI_PROVIDER_LABELS, formatLimit, formatMillicents } from './outbound-fo
  * account — every one of these endpoints answers 402/403 otherwise, and a
  * page of errors is a worse way to say "not on your plan".
  */
+const TaskCanaries = lazy(() =>
+  import('./task-canaries').then((m) => ({ default: m.TaskCanaries }))
+);
+const TaskOutcomes = lazy(() =>
+  import('./task-outcomes').then((m) => ({ default: m.TaskOutcomes }))
+);
+
+const CompareModels = lazy(() =>
+  import('./compare-models').then((m) => ({ default: m.CompareModels }))
+);
+
 export function AIGatewayView({
   accountId,
   integrations,
@@ -166,6 +177,27 @@ function AIGatewayContent({
 
   return (
     <div className="flex flex-col gap-6">
+      {routes.data?.task_rollouts_enabled && !routes.isError && (
+        <Suspense fallback={null}>
+          <TaskCanaries key={accountId} accountId={accountId} routes={routes.data.items} />
+        </Suspense>
+      )}
+      {routes.data?.task_outcomes_enabled && !routes.isError && (
+        <Suspense fallback={null}>
+          <TaskOutcomes key={accountId} accountId={accountId} routes={routes.data.items} />
+        </Suspense>
+      )}
+      {routes.data?.comparison_enabled && !routes.isError && (
+        <Suspense fallback={null}>
+          <CompareModels
+            key={accountId}
+            accountId={accountId}
+            routes={routes.data.items}
+            integrations={ai}
+            refresh={() => void routes.refetch()}
+          />
+        </Suspense>
+      )}
       {ai.length === 0 ? (
         <EmptyState message="No integration has an AI provider yet." />
       ) : (
@@ -281,15 +313,15 @@ function AIGatewayContent({
           phase={queryPhase({
             error: routes.error,
             loading: routes.isPending,
-            isEmpty: routes.data?.length === 0,
+            isEmpty: routes.data?.items.length === 0,
           })}
           error={routes.error}
           emptyMessage="No fallback routes."
           onRetry={() => void routes.refetch()}
         />
-        {routes.data && routes.data.length > 0 && (
+        {routes.data && routes.data.items.length > 0 && (
           <ul className="divide-y divide-border">
-            {routes.data.map((route) => (
+            {routes.data.items.map((route) => (
               <li key={route.id} className="py-2 text-sm">
                 <p className="font-medium">
                   {route.name}{' '}
