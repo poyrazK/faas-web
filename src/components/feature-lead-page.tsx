@@ -84,7 +84,7 @@ export function FeatureLeadPage({
             </div>
           ))}
         </dl>
-        <FeaturePicture picture={lead.picture} />
+        {lead.picture ? <FeaturePicture picture={lead.picture} /> : null}
       </header>
 
       {feature.problem ? (
@@ -151,7 +151,7 @@ export function FeatureLeadPage({
   );
 }
 
-function FeaturePicture({ picture }: { picture: FeatureLead['picture'] }) {
+function FeaturePicture({ picture }: { picture: NonNullable<FeatureLead['picture']> }) {
   const src = `/product/${picture.name}`;
   return (
     <figure className="mt-8">

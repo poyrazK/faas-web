@@ -580,7 +580,7 @@ gregale app exec shop --detach -- \\
         title: 'Alerts',
         line: 'Slack, PagerDuty or email.',
         description:
-          'Get a message when errors rise, the app is down or a nightly task did not run. In our test the first one came after 64 seconds. From the Hobby plan up.',
+          'Get a message when errors rise, the app is down or a nightly task did not run. In our tests the first one came within two minutes. From the Hobby plan up.',
         code: `# The app is down
 gregale alert preset enable availability \\
   --app my-api --channel CHANNEL_ID
