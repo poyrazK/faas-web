@@ -446,16 +446,16 @@ gregale dlq replay shop --all`,
       {
         id: 'gradual',
         title: 'Gradual releases',
-        line: 'You decide who gets the new version.',
+        line: 'You decide how much the new version gets.',
         description:
-          'Start a version beside the old one with no visitors and try it on its own link. Then give it 5%, 20% or everyone.',
+          'Start a version beside the old one with no visitors and try it on its own link. Then give it 5%, 20% or all of the requests.',
         code: `# Live, but with no visitors. Prints a link to try it
 gregale deploy --no-traffic
 
 # One request in five
 gregale release traffic set --app shop \\
   --release v6 --percent 20`,
-        caption: 'Nobody, some, then everybody.',
+        caption: 'No requests, some, then all of them.',
         doc: 'rollouts-dark-deploy',
         page: 'gradual-releases',
       },
