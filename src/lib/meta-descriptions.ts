@@ -19,8 +19,6 @@ export const META_DESCRIPTIONS: Readonly<Record<string, string>> = {
     'Payment events, reminders and long processes that survive a crash or a deploy. See what happened when we broke each of them on purpose.',
   '/features/edge-security':
     'Limit logins, close admin paths and block known attacks in front of your app. See 60 attacks on a sleeping app, all refused, and the app stayed asleep.',
-  '/features/firecracker-scale-to-zero':
-    'Each app runs in its own Firecracker microVM, is saved to disk when idle and continues from memory. See five measured wakes and how other hosts compare.',
   '/features/mcp-hosting':
     'Deploy a Node.js, Python or Go MCP server from its folder and give Claude or Cursor one HTTPS address. See a real test and nine other hosts compared.',
   '/features/realtime-scale-to-zero':

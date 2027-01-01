@@ -142,7 +142,7 @@ export const RUNNING_FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> =
       {
         platform: 'Gregale',
         approach:
-          'Restarts a crashed app inside its virtual machine and replaces it after 3 missed checks, 5 seconds apart. One region today and no uptime contract yet.',
+          'Restarts a crashed app inside its virtual machine, within 2 seconds in our test. A copy that hangs was replaced after 43 to 52 seconds. One region today and no uptime contract yet.',
       },
     ],
     sources: [

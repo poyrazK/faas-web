@@ -59,7 +59,7 @@ export const SOLUTIONS: readonly Solution[] = [
     pricingCta: 'Compare API plans',
     title: 'API hosting that stops the meter when nobody calls',
     summary:
-      'Your API answers whenever somebody calls and uses no compute in between. It comes back with its memory, so a visitor after a quiet hour doesn’t wait for a full start.',
+      'Your API answers whenever somebody calls and uses no compute in between. It comes back already started, so a visitor after a quiet hour doesn’t wait for a full start.',
     problemStatement:
       'Most APIs are quiet most of the day. An internal tool, a webhook receiver or a new product with twenty customers works for minutes and waits for hours. On a server you pay for the waiting. On Gregale only running time counts: 50 running hours of a 256 MB API use 12.89 GB-RAM-hours. Free includes 20 GB-RAM-hours a month, and Hobby 200 for $10.',
     publishedOn: '2026-11-26',

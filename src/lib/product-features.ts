@@ -151,92 +151,100 @@ Total: 26.4s`,
     maturity: 'GA & Beta',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'One platform for the whole backend',
-    headline: 'One platform instead of many vendors',
+    headline: 'One platform for the whole backend: app, database, files and cache in 89 seconds',
     summary:
-      'Hosting, Postgres, files, cache, previews, errors, flags and AI limits in one account, with one CLI, one bill and one spending cap.',
+      'Hosting, Postgres, files, cache, previews, errors and AI limits in one account. Your team gets one console, one bill and one spending cap.',
     problem:
-      'A normal backend ends up on six or seven services: a host, a database, a bucket, a cache, an error tracker, a flag tool and a gateway for AI calls. Each has its own login, invoice, keys and outage page. When something breaks, the first job is finding out whose dashboard to open.',
+      'Your team pays seven vendors: a host, a database, a bucket, a cache, an error tracker, a flag tool and a gateway for AI calls. A new developer needs seven invitations. When something breaks on a Friday, the first job is finding out whose dashboard to open.',
     overview:
-      'On Gregale each of these is a command that attaches the product to your app. The app gets the address and credentials as environment variables, so nobody copies a password between dashboards.',
+      'On Gregale each of these is one command that attaches the product to your app. The app gets the address and the password as environment variables the next time it starts, so nobody copies them between dashboards.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
-    codeTitle: 'A backend in five commands',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        {
+          value: '89 s',
+          label: 'for an app, a database, a bucket and a cache, one after the other',
+        },
+        { value: '0.6 s', label: 'for one request that used the database, the cache and a file' },
+        { value: '0', label: 'passwords copied by hand to connect them' },
+      ],
+      picture: {
+        name: 'one-platform',
+        width: 1180,
+        height: 652,
+        mobileWidth: 412,
+        mobileHeight: 556,
+        alt: 'The Gregale console of one project: requests, error rate and the slowest app over the last 24 hours. On a wide screen the menu beside it lists releases, jobs, storage, Postgres and domains.',
+        caption:
+          'The console of one project, with example data. Apps, data and releases are on the same account and the same bill.',
+      },
+      planNote:
+        'Pro covers 25 apps, 3 databases and 50 people for one price, and you pay nothing extra for each person.',
+    },
+    codeTitle: 'The whole backend from one terminal',
     codeLanguage: 'bash',
-    codeSnippet: `gregale deploy
-gregale add postgres --app my-api
-gregale add bucket uploads --app my-api
-gregale add redis sessions
+    codeSnippet: `gregale deploy --name shop
+gregale add postgres --app shop
+gregale add bucket shop-files --app shop
+gregale add redis shop-sessions --app shop
+
+# The app gets the addresses and passwords when it starts again
+gregale app restart shop
+
+# A switch for a feature that is not ready for everyone
 gregale flag init new-checkout`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We built a small shop API this way in one sitting. The numbers are the time from pressing Enter to the resource being ready to use.',
+        'We built the backend of a small shop this way. The times run from pressing Enter to the command being done. After one restart we sent the app a request that used the database, the cache and the bucket.',
       results: [
-        { label: 'New app live and checked', value: '33 seconds' },
-        { label: 'Private bucket created and attached', value: '5 seconds' },
-        { label: 'Redis-compatible cache created', value: '12 seconds' },
-        { label: 'New PostgreSQL database (December 22 run)', value: '22 seconds' },
-        { label: 'Passwords we copied by hand', value: 'None' },
+        { label: 'All four, one after the other', value: '89 seconds' },
+        { label: 'App live at its own address', value: '52 seconds' },
+        { label: 'PostgreSQL database', value: '29 seconds' },
+        { label: 'Private bucket', value: '6 seconds' },
+        { label: 'Redis-compatible cache', value: '2 seconds' },
+        { label: 'One request that used all three', value: '0.6 seconds' },
+        { label: 'Passwords we copied by hand', value: '0' },
       ],
-      note: 'The account already had its full number of databases that day, so the database time comes from our run three days earlier.',
+      note: 'We measured the 0.6 seconds from a laptop in Istanbul, and our servers are in Canada. The very first request took 2.9 seconds, because the app had to open its connections.',
     },
     highlights: [
       {
-        title: 'Hosting and releases',
+        title: 'A new colleague needs one invitation',
         detail:
-          'APIs, workers, crons and containers, each in its own virtual machine. Gradual releases and one-command rollback are included on every plan.',
+          'One of five roles covers the apps, the databases, the files and the bill. When somebody leaves, there is one place to remove them. Teams are in beta.',
       },
       {
-        title: 'Data',
+        title: 'An error leads to the release that caused it',
+        detail:
+          'The platform that runs your app also made the release and saw the failed request. So the error names the version and the route. In beta from Hobby up.',
+      },
+      {
+        title: 'Your data is part of it',
         detail:
           'Managed Postgres with 7 days of restore history, private S3-compatible buckets, and a Redis-compatible cache in beta.',
       },
       {
-        title: 'Finding problems',
+        title: 'Each change can be tried first',
         detail:
-          'Logs on every plan. Grouped errors, alerts and a list of routes that got worse after a deploy are in beta from Hobby up.',
+          'A pull request gets its own running copy, a deploy goes out in steps, and one command takes a release back.',
       },
       {
-        title: 'Shipping safely',
+        title: 'AI calls have a limit',
         detail:
-          'A running copy for each pull request, feature flags in beta, and a scan of every deploy for leaked credentials.',
-      },
-      {
-        title: 'AI calls',
-        detail:
-          'A gateway in beta that holds your OpenAI or Anthropic key and refuses calls over a limit you set per app or per user.',
+          'A gateway in beta holds your OpenAI or Anthropic key and refuses calls over a limit that you set for an app or for one user.',
       },
       {
         title: 'One bill with a stop',
         detail:
-          'Every product counts toward one invoice. Paid plans start with a hard cap on extra charges, so a mistake has a known maximum.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Accounts and invoices',
-        typicalPaas: 'One for the host and one for each extra service',
-        gregale: 'One account and one invoice',
-      },
-      {
-        capability: 'Credentials between services',
-        typicalPaas: 'Copied from one dashboard and pasted into another',
-        gregale: 'Delivered to the app when you attach the product',
-      },
-      {
-        capability: 'Finding the cause of an error',
-        typicalPaas: 'Match times across the host, the tracker and the database',
-        gregale: 'The error names the release and route that caused it',
-      },
-      {
-        capability: 'Limit on surprise charges',
-        typicalPaas: 'Set separately in each service, where it exists',
-        gregale: 'One hard cap for the account',
+          'Every product counts toward one invoice. Paid plans start with a hard cap on extra charges, so you know the most a mistake can cost.',
       },
     ],
     limits: [
-      'Not every product is generally available. The cache, flags, AI gateway, Data API, errors and alerts are in beta, and their pages say so.',
+      'Not every product is generally available. Teams, the cache, flags, the AI gateway, the Data API, errors and alerts are in beta, and their pages say so.',
       'Managed Postgres, the cache, error grouping, alerts and the AI gateway need Hobby, $10 a month, or higher.',
+      'Apps run in one region today: Quebec, Canada.',
       'Payments, email delivery and mobile push are not part of Gregale. Keep Stripe, Resend or whatever you use for those.',
       'A specialist tool usually goes deeper than ours. Each product page says when it is the better choice.',
     ],
@@ -259,12 +267,12 @@ gregale flag init new-checkout`,
     ],
     faq: [
       {
-        question: 'Do I have to use all of it?',
+        question: 'Do we have to move everything at once?',
         answer:
           'No. Start with one app and keep your current database, bucket or error tracker. Each product is separate and attaches when you ask for it.',
       },
       {
-        question: 'Does putting everything in one place lock me in?',
+        question: 'Does putting everything in one place lock us in?',
         answer:
           'The parts are standard: PostgreSQL, the S3 API, the Redis protocol and containers. You can dump the database, copy the bucket and run the same code elsewhere. The guide on leaving Gregale lists the commands.',
       },
@@ -284,44 +292,67 @@ export const PRODUCT_FEATURES: readonly Feature[] = [
     category: 'Data',
     maturity: 'GA',
     plans: 'Hobby, Pro, Scale',
-    pricingCta: 'See database plans',
     title: 'Managed Postgres',
-    headline: 'Postgres that comes with your app and can go back to any second of the last 7 days',
+    headline: 'Managed Postgres: go back to the second before a bad release',
     summary:
-      'Add a PostgreSQL database to your app with one command. Restore it to any second of the last 7 days, or try a migration on a copy first.',
+      'One command gives your app a PostgreSQL database. When a release damages the data, get a copy from any second of the last 7 days.',
     problem:
-      'The database usually lives with a second company. That is another account, another bill and a password you copy into your host by hand. And the day somebody runs a DELETE without a WHERE, you find out what your backup plan really covers.',
+      'A release went out at five with a migration that removes the wrong column. Nobody notices until a customer calls. Your team needs the rows from 4:59, the last backup is from midnight, and the database lives with another company.',
     overview:
-      'One command creates the database and gives your app its connection string as DATABASE_URL. Add the migration option and the app logs in as a user that cannot change tables, while migrations use a separate login.',
+      'The database is created next to your app, and the app gets the connection string as DATABASE_URL. With the migration option the app logs in as a user that cannot change tables. Only the release step can, and if a release goes wrong you still have every second of the last 7 days.',
     publishedOn: '2026-12-25',
     updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '15 s', label: 'until a copy from before the bad release was ready' },
+        { value: '20,000 of 20,000', label: 'orders were in that copy, with the same total' },
+        { value: '29 s', label: 'to create the database and connect it to the app' },
+      ],
+      picture: {
+        name: 'managed-postgres',
+        width: 932,
+        height: 386,
+        mobileWidth: 412,
+        mobileHeight: 666,
+        alt: 'The Databases page of the Gregale console: the database orders is ready. A second one, analytics-2025, is being deleted and can still be restored for 4 more days.',
+        caption:
+          'Databases in the console, with example data. A deleted one can come back for 7 days.',
+      },
+      planNote:
+        'Pick the plan by the hours in which people use your app. Pro keeps one small database awake about 10 hours a day, and Scale keeps it awake all day.',
+    },
     codeTitle: 'Create, restore and copy a database',
     codeLanguage: 'bash',
     codeSnippet: `# Create a database and connect it to the app
-gregale add postgres --app my-api --with-migrations
+gregale add postgres --app shop --with-migrations
 
-# Get yesterday's data back, as a second database
-gregale postgres restore orders --name orders-before --point-in-time 2026-12-24T09:00:00Z
+# The orders as they were one minute before the release, as a second database
+gregale postgres restore orders --name orders-before --point-in-time 2026-12-31T16:59:00Z
 
-# Try a migration on a copy that deletes itself after 2 hours
+# Try the next migration on a copy that deletes itself after 2 hours
 gregale postgres branch orders orders-try --ttl 2h`,
     proof: {
-      ranOn: '2026-12-22',
+      ranOn: '2027-01-01',
       intro:
-        'We deployed a Node.js 24 API with a new PostgreSQL 17 database, then ran a bad migration on purpose. It dropped a column that held real values. We restored a copy from 14 seconds before the migration.',
+        'We gave a small shop a new PostgreSQL 17 database with 20,000 orders. Then we released a version whose migration dropped a column and deleted 5,000 orders. We restored a copy from before that release and counted.',
       results: [
-        { label: 'First deploy, including the new database', value: '180 seconds' },
-        { label: 'Query from the app while the database is awake', value: '15 to 17 ms' },
-        { label: 'First query after the database slept', value: '1.19 seconds' },
-        { label: 'Copy from before the bad migration, ready', value: '18 seconds' },
-        { label: 'Rows and column values recovered', value: 'All of them' },
+        { label: 'New database, connected to the app', value: '29 seconds' },
+        { label: 'The app itself tries to drop the column', value: 'Refused by PostgreSQL' },
+        { label: 'Copy from before the bad release, ready', value: '15 seconds' },
+        { label: 'Orders in that copy', value: '20,000 of 20,000, with the same total' },
+        { label: 'Copy of the live database for a test, ready', value: '14 seconds' },
+        {
+          label: 'First query after the database slept, five times',
+          value: '0.9 to 2.4 seconds',
+        },
       ],
+      note: 'We measured from a laptop in Istanbul. With the database awake the same request took 0.17 seconds, and a request without a database took 0.16.',
     },
     highlights: [
       {
         title: 'Go back to a second, not to last night',
         detail:
-          'Pick any moment in the last 7 days. The restore creates a second database and leaves the original alone, so you can compare the two before you change anything.',
+          'Pick any moment in the last 7 days. The restore creates a second database and leaves the original alone, so your team can compare the two before changing anything.',
       },
       {
         title: 'Try the migration on a real copy',
@@ -329,9 +360,9 @@ gregale postgres branch orders orders-try --ttl 2h`,
           'A branch has the same tables and rows as production. Run the migration there, look at the result, and let the copy delete itself.',
       },
       {
-        title: 'Two logins, so the app cannot drop a table',
+        title: 'A bug in the app cannot drop a table',
         detail:
-          'With the migration option, your app reads and writes rows but cannot change the schema. Only the release step can do that.',
+          'With the migration option there are two logins. The app reads and writes rows, and only the release step can change the schema.',
       },
       {
         title: 'It sleeps when nobody asks',
@@ -344,30 +375,12 @@ gregale postgres branch orders orders-try --ttl 2h`,
           'Versions 15 to 18, a normal connection string, and any driver or ORM. Leave with a standard dump whenever you like.',
       },
     ],
-    comparison: [
-      {
-        capability: 'Connecting the app',
-        typicalPaas: 'Copy a connection string from the database dashboard',
-        gregale: 'The app gets DATABASE_URL when you add the database',
-      },
-      {
-        capability: 'After a bad delete',
-        typicalPaas:
-          'Restore last night’s backup, or pay for a plan with recovery to a point in time',
-        gregale: 'Any second of the last 7 days on every plan that has databases',
-      },
-      {
-        capability: 'Testing a migration',
-        typicalPaas: 'A staging database with old or invented data',
-        gregale: 'A copy of production that deletes itself',
-      },
-    ],
     limits: [
       'Needs Hobby or higher. Hobby includes 1 database with 1 GiB, Pro 3 databases with 5 GiB, Scale 10 databases with 20 GiB.',
       'Each plan includes time awake, which its databases share. One small database can be awake about 3 hours a day on Hobby, about 10 hours a day on Pro and all day on Scale. At the limit your databases stop until the 1st of the next month or an upgrade, and they keep their data.',
       'Each database runs in one zone with no standby server. If that zone has an outage, the database is unavailable until it recovers.',
       'The restore window is 7 days. For a longer history, export a dump on a schedule.',
-      'The first query after a sleep takes about a second. Set a longer wait if that matters to your users.',
+      'The first query after a sleep is slow, 0.9 to 2.4 seconds in our test. Set a longer wait if that matters to your users.',
     ],
     elsewhere: [
       'Pick Fly.io Managed Postgres or a high-availability setup on Railway when you need a standby server that takes over by itself.',
@@ -399,17 +412,17 @@ gregale postgres branch orders orders-try --ttl 2h`,
           'Your databases stop until the 1st of the next month or until you upgrade, and they keep their data. If you turn overage on, they go on to twice the included time, and the extra time is billed at $0.2331 per CU-hour. Overage is off on Hobby and Pro until you turn it on, and on from the start on Scale.',
       },
       {
-        question: 'Can I bring my existing Postgres database?',
+        question: 'Can we bring our existing Postgres database?',
         answer:
           'Yes. The import guide copies a database with standard PostgreSQL tools. In our test a direct copy of 4 million rows and three indexes, 878 MB in total, took 30 seconds between two databases on Gregale.',
       },
       {
-        question: 'Can I keep my current database provider?',
+        question: 'Can we keep our current database provider?',
         answer:
-          'Yes. Set its connection string as a secret on the app. You then use that provider for backups and restores.',
+          'Yes, on Pro and Scale. Set its connection string as a secret on the app. You then use that provider for backups and restores.',
       },
       {
-        question: 'Does a restore overwrite my database?',
+        question: 'Does a restore overwrite the database?',
         answer:
           'No. It creates another database with the older data. You choose whether to copy rows back or point the app at the copy.',
       },
@@ -543,45 +556,68 @@ gregale bucket sign my-api BUCKET_ID invoices/1042.pdf --expires 15m`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Pull request previews',
-    headline: 'Every pull request gets its own running copy and its own URL',
+    headline: 'Pull request previews: your team clicks the change before it is merged',
     summary:
-      'Open a pull request and Gregale runs that branch at its own address. Click through the change before it is merged. It is removed when you close it.',
+      'Each pull request gets its own running copy, with a link about 35 seconds after you open it. Production values stay out of it.',
     problem:
-      'Reviewers read the diff and approve it. Then the change reaches the shared staging server together with three others, one of them breaks the page, and nobody knows which. A diff shows what the code says. It does not show what the app does.',
+      'Your team shares one staging server. On Thursday three changes land there together, one of them breaks the page, and nobody knows which. Every one of them had been read and approved as a diff.',
     overview:
-      'Connect the repository once. From then on every pull request against it gets a separate copy of the app, and of the services the app depends on. There is no pipeline file to write.',
+      'Connect the repository once. From then on each pull request gets a separate copy of the app, and of the services the app depends on. The link arrives as a comment on the pull request, next to a check that passes when the copy is running.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '35 s', label: 'from opening the pull request to the first answer' },
+        { value: '37 s', label: 'until a new push was running at the same link' },
+        { value: '0 of 2', label: 'production values reached the preview' },
+      ],
+      picture: {
+        name: 'pull-request-previews',
+        width: 932,
+        height: 222,
+        mobileWidth: 412,
+        mobileHeight: 288,
+        alt: 'The list of pull request previews in the Gregale console: three open previews of api-gateway, for pull requests 42, 45 and 47, each with the day it expires.',
+        caption:
+          'Open previews of one app in the console, with example data. Each has its own address and an end date.',
+      },
+      planNote:
+        'Pro keeps 5 previews open at the same time, and Scale 20. They sleep between clicks and use the compute time of your plan while they run.',
+    },
     codeTitle: 'Connect once, then open pull requests',
     codeLanguage: 'bash',
     codeSnippet: `# Connect the app to its GitHub repository
-gregale github setup my-api --repo OWNER/REPO
+gregale github link shop --repo octo/shop --branch main
+
+# A value that only previews receive
+gregale env set --app shop --env pr-preview MAIL_MODE=log-only
 
 # Find the copy for pull request 42
-gregale preview get --pr 42
-# https://pr-42-my-api.gregale.app`,
+gregale preview get --pr 42 --app shop
+# https://pr-42-shop.gregale.app`,
     proof: {
-      ranOn: '2026-12-23',
+      ranOn: '2027-01-01',
       intro:
-        'We renamed one field in the API of a small Node.js shop and left the page that reads it unchanged. The API tests passed. We then opened a pull request and ran a browser test on the preview.',
+        'We connected a small Node.js shop to a GitHub repository. Production had two settings, a payment key and a mail mode. Then we opened a pull request, pushed a second commit to it, and asked the preview which settings it could see.',
       results: [
-        { label: 'Preview ready after the push', value: 'About 2 minutes' },
-        { label: 'API check on the pull request', value: 'Passed' },
-        { label: 'Browser check on the preview', value: 'Failed, and caught the bug' },
-        { label: 'Browser job in GitHub Actions', value: '1 minute 37 seconds' },
-        { label: 'Same check after the fix', value: 'Passed' },
+        { label: 'Opening the pull request to the first answer', value: '35 seconds' },
+        { label: 'Second push to the new version at the same link', value: '37 seconds' },
+        { label: 'Production values that reached the preview', value: '0 of 2' },
+        { label: 'The mail mode we had set for previews', value: 'Arrived' },
+        { label: 'Production in the meantime', value: 'Same version, same settings' },
       ],
+      note: 'The check on the pull request passed, and the comment with the link was there. After we closed the pull request the preview still answered, because it stays for 24 more hours.',
     },
     highlights: [
       {
-        title: 'A link anyone on the team can open',
+        title: 'Everyone on the team can open it',
         detail:
-          'The designer or product manager clicks the address on the pull request. Nobody has to check out the branch or install anything.',
+          'The designer or product manager clicks the link on the pull request. Nobody has to check out the branch or install anything.',
       },
       {
-        title: 'The whole app, not only the page',
+        title: 'Its services come along',
         detail:
-          'Services your app declares as dependencies are copied too. The preview calls its own API, not the one in production.',
+          'Services your app declares as dependencies are copied too. The preview calls its own API, and production does not notice.',
       },
       {
         title: 'Production secrets stay in production',
@@ -591,34 +627,18 @@ gregale preview get --pr 42
       {
         title: 'It cleans up after itself',
         detail:
-          'Close the pull request and the copy is removed. An open one that nobody touches is removed after 7 days, or a time you choose between 1 hour and 30 days.',
+          'A closed pull request keeps its preview for 24 hours, so a late question still has a link. An open one that nobody touches ends after 7 days, or after a time you choose between 1 hour and 30 days.',
       },
       {
         title: 'Ready for browser tests',
         detail:
-          'A CI job can wait for the preview and run Playwright against a real address instead of a mock server.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Where reviewers try a change',
-        typicalPaas: 'One shared staging server',
-        gregale: 'A separate address for each pull request',
-      },
-      {
-        capability: 'What runs there',
-        typicalPaas: 'Often only the frontend',
-        gregale: 'The app and the services it depends on',
-      },
-      {
-        capability: 'Setup',
-        typicalPaas: 'A pipeline that builds, deploys and deletes',
-        gregale: 'One command',
+          'A CI job can wait for the preview and run Playwright against it. In our December 23 test this found a renamed field that the API tests had let through.',
       },
     ],
     limits: [
       'The number of open previews depends on the plan: Free 1, Hobby 2, Pro 5, Scale 20.',
       'A preview needs its own test keys and test database. No production data is copied for you.',
+      'A preview takes over the access rules of the app. If production asks for a login or a token, the preview does too.',
       'Previews start from GitHub pull requests. For another Git host, deploy a separate app from your own pipeline.',
       'Previews sleep when idle, so the first click after a break takes longer.',
     ],
@@ -645,7 +665,7 @@ gregale preview get --pr 42
           'Not unless you give it a production password. A preview starts without your production values, so it cannot reach that database by accident.',
       },
       {
-        question: 'My frontend is on Vercel. Can its preview use this backend?',
+        question: 'Our frontend is on Vercel. Can its preview use this backend?',
         answer:
           'Yes. The address follows a fixed pattern with the pull request number, so the Vercel preview can call the matching backend. We have a guide with the full setup.',
       },
@@ -662,39 +682,60 @@ gregale preview get --pr 42
     category: 'Observability',
     maturity: 'Logs GA, the rest Beta',
     plans: 'Logs on all plans; errors and alerts from Hobby',
-    pricingCta: 'See plans with error tracking',
     title: 'Errors, logs and alerts',
-    headline: 'See what broke, which release broke it, and go back',
+    headline: 'Errors, logs and alerts: see which release broke it, then go back',
     summary:
-      'Failed requests grouped into one issue with the route and release. Alerts reach Slack or PagerDuty, and one command goes back to the old version.',
+      'Failed requests become one issue with the route and the release. Your team hears about it in Slack or PagerDuty, and one command goes back.',
     problem:
-      'A customer writes that checkout does not work. You open the logs, then the error tracker, then the deploy history, and try to line up the times. Twenty minutes later you know that yesterday’s release did it. The rollback would have taken fifteen seconds.',
+      'A customer writes that checkout does not work. Two of you open the logs, the error tracker and the deploy history, and try to line up the times. Twenty minutes later you know that yesterday’s release did it.',
     overview:
-      'Gregale already sees every request and every release, so it groups failed requests by cause and notes the release they started with. You install nothing for this.',
+      'Gregale already sees every request and every release. So it groups failed requests by cause, notes the release they came with, and lists the routes that got worse after a deploy. Your team installs nothing for this.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '13 s', label: 'from the first failed request to an issue in the list' },
+        { value: '14.3 s', label: 'until the old version was serving again' },
+        { value: '50 of 50', label: 'requests were answered after that' },
+      ],
+      picture: {
+        name: 'error-tracking-and-logs',
+        width: 892,
+        height: 228,
+        mobileWidth: 372,
+        mobileHeight: 286,
+        alt: 'The debugger in the Gregale console: two routes got worse in the serving release. /orders/{id} is 7 times slower and /webhooks/stripe fails 12% of the time. A button opens the affected requests.',
+        caption:
+          'The console after a bad release, with example data. This summary card is a preview.',
+      },
+      planNote:
+        'Errors and alerts come with each paid plan. Pro keeps logs for 30 days and Scale for 90, so you can still answer a customer who asks about last week.',
+    },
     codeTitle: 'From a complaint to a rollback',
     codeLanguage: 'bash',
     codeSnippet: `# What is failing right now?
-gregale issues list --app my-api
+gregale issues list --app shop
 
 # Which routes got worse after the last release?
-gregale debug regressions my-api
+gregale debug regressions shop
 
-# Go back to the version that worked
-gregale rollback my-api --to v2`,
+# Go back to the version before
+gregale rollback shop --wait`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We released a version of a shop whose checkout failed for some orders and sent 150 requests. The app had no error SDK. This is what the regression list showed.',
+        'We released a version of a shop whose checkout failed for some orders, sent 150 requests and went back. The app had no error SDK. This is what the regression list showed.',
       language: 'text',
-      output: `GET /checkout  errors  active  0→40%  60 failed  2026-12-25T18:58:52Z`,
+      output: `GET /checkout  errors  active  0→40%  60 failed  2027-01-01T18:56:27Z`,
       results: [
         { label: 'Failed requests', value: '60 of 150' },
-        { label: 'Issues created', value: '1, with the route and the release' },
-        { label: 'Listed as a regression', value: '5 minutes after the last failure' },
-        { label: 'Rollback to the version before', value: '14.4 seconds' },
-        { label: 'Requests after the rollback', value: '42 of 42 answered' },
+        { label: 'First failure to an issue in the list', value: '13 seconds' },
+        {
+          label: 'Listed as a route that got worse',
+          value: '4 minutes 41 seconds after the last failure',
+        },
+        { label: 'Rollback until the old version served again', value: '14.3 seconds' },
+        { label: 'Requests after the rollback', value: '50 of 50 answered' },
       ],
       note: 'The line above is shortened. The real output also has sample counts.',
     },
@@ -715,7 +756,7 @@ gregale rollback my-api --to v2`,
           'Running out of memory or failing to start creates an issue as well. An error SDK inside the app often cannot report those.',
       },
       {
-        title: 'Alerts where you already are',
+        title: 'Alerts where your team already is',
         detail:
           'Send alerts to Slack, PagerDuty, email or a webhook. Presets cover an app that is down, a high error rate, slow answers, memory and spending.',
       },
@@ -723,23 +764,6 @@ gregale rollback my-api --to v2`,
         title: 'Logs you can search and forward',
         detail:
           'Search by time, level or request. From Hobby up you can also send logs to your own tool as JSON or OpenTelemetry.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Setup for basic error tracking',
-        typicalPaas: 'A second vendor and an SDK in the app',
-        gregale: 'None for failed requests and crashes',
-      },
-      {
-        capability: 'Finding the release that did it',
-        typicalPaas: 'Compare timestamps between two tools',
-        gregale: 'The issue names it',
-      },
-      {
-        capability: 'Going back',
-        typicalPaas: 'Find the old build and deploy it again',
-        gregale: 'One command, 14 seconds in our run',
       },
     ],
     limits: [
@@ -769,12 +793,12 @@ gregale rollback my-api --to v2`,
     ],
     faq: [
       {
-        question: 'Do I have to add an SDK?',
+        question: 'Do we have to add an SDK?',
         answer:
           'Not for failed requests, crashes and memory problems. Add one when you want stack traces or want to report errors your code catches itself.',
       },
       {
-        question: 'Will Gregale roll back for me?',
+        question: 'Will Gregale roll back for us?',
         answer:
           'During a gradual release, yes: if the new version returns more errors than the old one, traffic goes back by itself. After the release is complete you decide, with one command.',
       },
@@ -1633,48 +1657,62 @@ hint: The server rejected this submission; nothing was deployed.`,
     category: 'Teams',
     maturity: 'Teams Beta, audit log GA',
     plans: 'Teams from Hobby; audit log on all plans',
-    pricingCta: 'See plans with seats',
     title: 'Teams and audit log',
-    headline: 'Give everyone the access they need, and see what changed',
+    headline: 'Teams and audit log: the right access for each person, and who changed what',
     summary:
-      'Invite your team with one of five roles, keep deploy keys when someone leaves, and look up every change from the last 90 days.',
+      'Invite your team with one of five roles, keep deploy keys when someone leaves, and look up who changed what in the last 90 days.',
     problem:
       'The whole team shares one login because that was easy in the first week. Now a contractor has left, nobody wants to change the password, and somebody deleted a domain on Tuesday. Nobody knows who.',
     overview:
-      'Create an organization, invite people by email and give each one a role. Apps, databases and the bill belong to the organization and not to one person.',
+      'Create an organization, invite people by email and give each one a role. Apps, databases and the bill belong to the organization and not to one person. Gregale writes down changes from the first day.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '17 of 17', label: 'deploys and rollbacks we looked up named who asked for them' },
+        { value: '55 of 59', label: 'changes we made in that test were in the audit log' },
+        { value: '0 steps', label: 'of setup before the log wrote down the first change' },
+      ],
+      picture: {
+        name: 'teams',
+        width: 932,
+        height: 400,
+        mobileWidth: 412,
+        mobileHeight: 452,
+        alt: 'The People page of an organization in the Gregale console: four members with the roles Owner, Billing, Developer and Admin.',
+        caption: 'People and roles in the console, with example data.',
+      },
+      planNote:
+        'Pro covers 50 people and Scale 200, and you pay nothing extra for each person. The organization has a plan of its own.',
+    },
     codeTitle: 'Create a team and look back',
     codeLanguage: 'bash',
     codeSnippet: `# Create the organization and invite a developer
 gregale org create --name "Acme" acme
-gregale --org acme billing plan hobby
+gregale --org acme billing plan pro
 gregale org members invite --org acme --email ada@example.com --role developer
 
-# A deploy key that belongs to the team, not to a person
+# A deploy key that belongs to the team
 gregale org key create ci-deploy --org acme --scopes deploy:write
 
-# What happened in the last day?
+# Who deployed, and what else changed in the last day?
+gregale org activity --org acme
 gregale audit list --since 24h`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We built a test shop with a coding agent, then read the audit log for that app. These are five of its lines, without the ID columns.',
+        'In one long session we created, changed and released seven test apps, from the command line and from GitHub. Then we compared our own list of commands with the records. These are three lines from the activity list.',
       language: 'text',
-      output: `2026-12-25T18:47:33Z  app.created
-2026-12-25T18:48:09Z  app.authn_disabled
-2026-12-25T18:48:14Z  object_bucket.created
-2026-12-25T18:48:22Z  domain.added
-2026-12-25T19:00:02Z  app.rollback_requested`,
+      output: `2027-01-01 19:12 UTC  GitHub Actions deployed pr-19-parcel-git
+2027-01-01 19:11 UTC  GitHub Actions deployed parcel-git
+2027-01-01 19:10 UTC  Deployment of parcel-git failed (requested by GitHub Actions)`,
       results: [
-        { label: 'Setup needed for the log', value: 'None' },
-        { label: 'Details of the first line', value: 'Name the coding agent that created the app' },
-        { label: 'Details of the rollback', value: 'The version before and after' },
-        {
-          label: 'Inviting a second person on Free',
-          value: 'Refused, with the plan that allows it',
-        },
+        { label: 'Changes in the audit log', value: '55 of 59' },
+        { label: 'Deploys and rollbacks in the activity list', value: '17 of 17, with who asked' },
+        { label: 'Setup needed for both', value: '0 steps' },
+        { label: 'A new app in the audit log', value: 'Names the coding agent that created it' },
       ],
+      note: 'The four changes missing from the audit log were new versions of existing apps, released with the option to skip the steps. The activity list has them.',
     },
     highlights: [
       {
@@ -1688,9 +1726,9 @@ gregale audit list --since 24h`,
           'Apps and deploy keys belong to the organization. Remove the person and the pipeline still deploys on Monday.',
       },
       {
-        title: 'Every change is written down',
+        title: 'Changes are written down without setup',
         detail:
-          'Apps, deploys, secrets, domains, members and billing. Events are kept for 90 days and nobody can edit them, on every plan.',
+          'Apps, secrets, domains, members and billing. Events are kept for 90 days and nobody can edit them, on every plan.',
       },
       {
         title: 'Changes by coding agents too',
@@ -1703,27 +1741,11 @@ gregale audit list --since 24h`,
           'Add a second owner before the first one goes on holiday. The last owner cannot be removed by mistake.',
       },
     ],
-    comparison: [
-      {
-        capability: 'Audit log',
-        typicalPaas: 'Often only on a higher or enterprise plan',
-        gregale: '90 days on every plan',
-      },
-      {
-        capability: 'Adding a teammate',
-        typicalPaas: 'Sometimes a monthly price for each person',
-        gregale: 'Seats included: 10 on Hobby, 50 on Pro, 200 on Scale',
-      },
-      {
-        capability: 'Deploy keys',
-        typicalPaas: 'Often belong to the person who made them',
-        gregale: 'Can belong to the organization',
-      },
-    ],
     limits: [
       'Organizations are in beta. An organization has its own plan, and it needs Hobby or higher for more than one person.',
-      'The five roles are fixed. You cannot build your own.',
-      'A role applies to the whole organization. Use a second organization to keep a contractor away from some apps.',
+      'A new version of an existing app that is released at once, without steps, is missing from the audit log today. Look in the activity list for it.',
+      'The activity list leaves out deploys of a whole project with several services. It also shows a rollback that Gregale did by itself under the owner’s name.',
+      'The five roles are fixed, and a role applies to the whole organization. Use a second organization to keep a contractor away from some apps.',
       'An organization key keeps working after its creator leaves. Replace it if that person had a copy.',
       'The log goes back 90 days. Save the events you need elsewhere if you must keep them longer.',
     ],
@@ -1746,12 +1768,12 @@ gregale audit list --since 24h`,
     ],
     faq: [
       {
-        question: 'Do I pay for each person?',
+        question: 'Do we pay for each person?',
         answer:
           'No. Each paid plan includes a number of seats: 10 on Hobby, 50 on Pro and 200 on Scale.',
       },
       {
-        question: 'Can I move my existing apps into an organization?',
+        question: 'Can we move our existing apps into an organization?',
         answer:
           'Yes. One command moves an app, or a project with all its apps. It opens a page in the browser where an owner or admin of both sides confirms the move.',
       },
