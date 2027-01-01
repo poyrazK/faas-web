@@ -13,6 +13,7 @@ import { SOLUTIONS } from './solutions';
 import { runtimeTimings } from './runtime-timings';
 import { COMPARISON_SLUGS } from './compare';
 import { PLAN_CATALOG, formatPlanPrice } from './plan-catalog';
+import { PLAN_MEMBERS, databaseHoursPerDay, memoryLabel } from './plan-fit';
 import { DOC_ENTRIES } from './docs-manifest';
 
 const bodies = import.meta.glob<string>('../../content/articles/*.md', {
@@ -186,10 +187,18 @@ describe('articles', () => {
         `Gregale Hobby: ${usd(hobby.monthly)} a month for ${hobby.deployedApps} apps`
       );
       expect(text).toContain(
-        `Hobby ${usd(hobby.monthly)}, Pro ${usd(pro.monthly)} and Scale ${usd(scale.monthly)} a month; ` +
-          `Hobby covers ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ` +
-          `${hobby.includedGbHours} GB-RAM-hours`
+        `; Pro: ${usd(pro.monthly)} for ${pro.deployedApps} apps and ${PLAN_MEMBERS.Pro} people`
       );
+      // A team reads the paid plans first, and learns how long the database can be in use.
+      expect(text).toContain(
+        `Hobby ${usd(hobby.monthly)}, Pro ${usd(pro.monthly)} and Scale ${usd(scale.monthly)} a month`
+      );
+      expect(text).toContain(
+        `Pro covers ${pro.deployedApps} apps with ${memoryLabel(pro.ramMb)} each and ` +
+          `${pro.includedGbHours.toLocaleString('en-US')} GB-RAM-hours`
+      );
+      expect(text, article.slug).toContain(`about ${databaseHoursPerDay(pro)} hours a day`);
+      expect(text, article.slug).toMatch(/for a team of five|five people|five developers/i);
       const freeAnswers = article.faq.filter((entry) => entry.answer.includes('Gregale Free'));
       for (const entry of freeAnswers)
         expect(entry.answer).toContain(`Gregale Free covers ${freePlan}`);
@@ -597,9 +606,6 @@ describe('articles', () => {
     const text = (slug: string) => body(slug).replace(/\s+/g, ' ');
 
     expect(text('flyio-alternatives')).toContain(hobbyRow);
-    expect(text('flyio-alternatives')).toContain(
-      `Hobby covers ${hobby.deployedApps} apps with ${hobby.ramMb} MB each and ${hobby.includedGbHours} GB-RAM-hours`
-    );
     expect(text('nodejs-api-and-worker')).toContain(hobbyRow);
     expect(text('nodejs-api-and-worker')).toContain(
       `Hobby includes ${hobby.includedGbHours} GB-RAM-hours a month`

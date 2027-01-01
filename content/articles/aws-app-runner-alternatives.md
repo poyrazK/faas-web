@@ -19,7 +19,7 @@ running, and has named no end date.**
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 24, 2026._
+own pricing page or docs, checked on December 24, 2026; the team prices on January 1, 2027._
 
 ## Should you leave App Runner now?
 
@@ -78,6 +78,25 @@ least two. Express Mode's default size is larger, 1 vCPU and 2 GB, which makes t
 task $36.04. Up to 25 Express services in one VPC share a load balancer, so the
 gap shrinks once you have several.
 
+### For five people: an API, a worker and Postgres
+
+AWS has no price per person, and neither does Google. You pay with the parts that never stop, and a team's
+first real system has three of them:
+
+| Where                        | How it adds up                                                                                      | A month                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **ECS Express Mode and RDS** | Two Fargate tasks at $9.01, the load balancer at $16.43, an RDS `db.t4g.small` with 20 GB at $25.66 | $60.11, plus addresses and logs |
+| **Google Cloud Run**         | API in the free amount, a worker pool at $11.61, the smallest Cloud SQL at $7.67 and its disk       | About $21                       |
+| **Railway Pro**              | $20 with that much usage in it, unlimited seats                                                     | From $20                        |
+| **DigitalOcean**             | Two containers at $5, Postgres at $15                                                               | $25                             |
+| **Gregale Pro**              | One plan for 50 members, database awake up to about 10 hours a day                                  | $30                             |
+| **Render**                   | Pro workspace at $25, two instances at $7, Postgres at $6                                           | $45 and storage                 |
+| **Gregale Scale**            | One plan for 200 members, database awake day and night                                              | $99                             |
+
+Outside AWS nobody has to write IAM roles or connect a VPC to the database. Inside AWS the bill falls
+when you have more services, since they share the load balancer. The RDS price is from our
+[Supabase and AWS comparison](/articles/supabase-vs-aws-small-saas).
+
 ## If you stay: pause the quiet hours
 
 A service that people use only in working hours can cost less without a move. As
@@ -126,16 +145,16 @@ instead of every five cuts this cost to a third.
 
 ## At a glance
 
-| Platform                      | Free option                                                 | Lowest paid option                                           | Deploys from             | Idle apps                                             |
-| ----------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------ | ------------------------ | ----------------------------------------------------- |
-| **Amazon ECS Express Mode**   | None; new AWS accounts get up to $200 in credits            | About $25 a month for a 0.25 vCPU task and its load balancer | An image                 | Keep running and billing                              |
-| **Google Cloud Run**          | 180,000 vCPU-seconds and 2 million requests a month         | Pay per use                                                  | An image or source       | Scale to zero                                         |
-| **Render**                    | One 512 MB web service that sleeps after 15 minutes         | $7 a month                                                   | An image or source       | Paid ones keep running                                |
-| **DigitalOcean App Platform** | Static sites only                                           | $5 a month                                                   | An image or source       | Keep running                                          |
-| **Railway**                   | $5 of use a month                                           | $5 a month, with $5 of use in it                             | An image or source       | Sleep if you turn on Serverless                       |
-| **Fly.io**                    | $5 of use a month once you add a card                       | $2.19 a month with 256 MB                                    | An image or a Dockerfile | Can stop or suspend                                   |
-| **Northflank**                | 2 services, 2 jobs and 1 database                           | $12 a month with 0.5 vCPU and 1 GB                           | An image or source       | Keep running                                          |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month | Gregale Hobby: $10 a month for 5 apps                        | An image or source       | Pause about a second after the last request, unbilled |
+| Platform                      | Free option                                                 | Lowest paid option                                                        | Deploys from             | Idle apps                                             |
+| ----------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------- |
+| **Amazon ECS Express Mode**   | None; new AWS accounts get up to $200 in credits            | About $25 a month for a 0.25 vCPU task and its load balancer              | An image                 | Keep running and billing                              |
+| **Google Cloud Run**          | 180,000 vCPU-seconds and 2 million requests a month         | Pay per use                                                               | An image or source       | Scale to zero                                         |
+| **Render**                    | One 512 MB web service that sleeps after 15 minutes         | $7 a month                                                                | An image or source       | Paid ones keep running                                |
+| **DigitalOcean App Platform** | Static sites only                                           | $5 a month                                                                | An image or source       | Keep running                                          |
+| **Railway**                   | $5 of use a month                                           | $5 a month, with $5 of use in it                                          | An image or source       | Sleep if you turn on Serverless                       |
+| **Fly.io**                    | $5 of use a month once you add a card                       | $2.19 a month with 256 MB                                                 | An image or a Dockerfile | Can stop or suspend                                   |
+| **Northflank**                | 2 services, 2 jobs and 1 database                           | $12 a month with 0.5 vCPU and 1 GB                                        | An image or source       | Keep running                                          |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | An image or source       | Pause about a second after the last request, unbilled |
 
 ## The alternatives
 
@@ -174,11 +193,10 @@ pull request. Every instance is its own Firecracker microVM. An app pauses about
 second after its last request and wakes from a memory snapshot. A release starts at 1% of traffic and
 goes back on its own when 5xx errors rise (beta).
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Compute is billed by memory and time, CPU
-  included, only while an instance runs, up to a hard spend cap you set.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, with the whole team in the price. Pro covers 25
+  apps with 1 GB each and 1,000 GB-RAM-hours. It keeps a database awake about 10 hours a day, and Scale
+  does it day and night. Compute is billed by memory and time, CPU included, only while an instance runs,
+  up to a hard spend cap you set. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than App Runner when:** you have several small services that sleep a lot,
   and you'd rather not run RDS, a VPC connector and a load balancer for them.
 - **Watch out for:** one region today, no IAM roles, no private link to your VPC and

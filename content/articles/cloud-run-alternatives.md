@@ -18,7 +18,7 @@ timeout annoys you, a Cloud Run setting often fixes it without a move.**
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 25, 2026._
+own pricing page or docs, checked on December 25, 2026; the team prices on January 1, 2027._
 
 ## Problems you can fix without leaving
 
@@ -113,16 +113,36 @@ fit Lambda's event model instead of listening on a port.
 
 ## At a glance
 
-| Platform                      | Free option                                                                 | Lowest paid option                                       | How compute is billed                                                    | Idle apps                                                               |
-| ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                    | Monthly price per instance, plus a workspace plan                        | Only free web services spin down; waking takes about a minute           |
-| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month             | Free services sleep; the Serverless setting sleeps a service when quiet |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs            | Pauses about a second after its last request and stops billing          |
-| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                       | Machines can stop or suspend when idle and start on the next request    |
-| **Azure Container Apps**      | The same monthly allowance as Cloud Run                                     | No plan: pay per use                                     | By the second for vCPU and memory, at a lower rate while a replica idles | Scales to zero with `minReplicas` at 0                                  |
-| **Amazon ECS Express Mode**   | None                                                                        | Fargate task plus a share of a load balancer             | By the second for the tasks that run                                     | Keeps at least one task running by default                              |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour              | Sandbox services are always on                                          |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                         | Services bill at their monthly rate; only jobs bill just while they run |
+| Platform                      | Free option                                                                 | Lowest paid option                                                        | How compute is billed                                                    | Idle apps                                                               |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                     | Monthly price per instance, plus a workspace plan                        | Only free web services spin down; waking takes about a minute           |
+| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                          | By the second: $10 per GB of memory and $20 per vCPU a month             | Free services sleep; the Serverless setting sleeps a service when quiet |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | By memory and time, CPU included, only while an instance runs            | Pauses about a second after its last request and stops billing          |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | By the second while a Machine runs                                       | Machines can stop or suspend when idle and start on the next request    |
+| **Azure Container Apps**      | The same monthly allowance as Cloud Run                                     | No plan: pay per use                                                      | By the second for vCPU and memory, at a lower rate while a replica idles | Scales to zero with `minReplicas` at 0                                  |
+| **Amazon ECS Express Mode**   | None                                                                        | Fargate task plus a share of a load balancer                              | By the second for the tasks that run                                     | Keeps at least one task running by default                              |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                              | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour              | Sandbox services are always on                                          |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                  | Monthly rate per service, prorated by the second                         | Services bill at their monthly rate; only jobs bill just while they run |
+
+## What five people pay for an API, a worker and Postgres
+
+Google charges nothing per person: access is part of Google Cloud IAM, which is free. The bill is in what
+runs all month. A worker that waits for jobs needs a worker pool or a service that stays on, and Cloud
+SQL is billed for every hour:
+
+| Platform          | How it adds up                                                                                                          | A month         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------- |
+| **Google Cloud**  | API in the free amount, a worker pool with 1 vCPU and 512 MiB at $11.61, `db-f1-micro` at $7.67, 10 GB of disk at $1.70 | About $21       |
+| **Google Cloud**  | The same with `db-g1-small`, 1.7 GiB of memory, at $25.55                                                               | About $39       |
+| **Railway**       | Pro at $20 with $20 of usage in it, unlimited seats                                                                     | From $20        |
+| **DigitalOcean**  | Two containers at $5 and Postgres at $15                                                                                | $25             |
+| **Gregale Pro**   | One price for up to 50 members, with the database awake up to about 10 hours a day                                      | $30             |
+| **Render**        | Pro workspace at $25, two instances at $7, Postgres at $6                                                               | $45 and storage |
+| **Gregale Scale** | The same with a database that is busy day and night                                                                     | $99             |
+
+Google's price list is hard to beat, but read the small print: its two shared-core database sizes are not
+covered by the Cloud SQL SLA. The cost that isn't in this table is the time one of the five spends on
+IAM roles, the network to the database and the release pipeline. That time is what the bundled hosts sell.
 
 ## The alternatives
 
@@ -209,11 +229,10 @@ preview environment for each pull request. An app instance is a Firecracker micr
 pauses about a second after its last request. Each release goes to 1% of traffic, then
 10%, 50% and 100%, and rolls back on its own if 5xx errors rise (in beta).
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. The spend cap you set covers the whole account, database
-  included.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, and teammates cost nothing extra. Pro covers 25
+  apps with 1 GB each and 1,000 GB-RAM-hours, with a database that can be awake about 10 hours a day;
+  Scale keeps one awake day and night. The spend cap you set covers the whole account, database
+  included. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Cloud Run when:** a small team wants the API, the database and safe
   releases in one place, and still wants idle time to cost nothing.
 - **Watch out for:** one region, near Montreal, no GPUs and no VPC. Requests can last 1
@@ -310,4 +329,7 @@ Checked against each vendor's own pages on December 25, 2026:
 [Northflank pricing](https://northflank.com/pricing),
 [DigitalOcean App Platform pricing](https://docs.digitalocean.com/products/app-platform/details/pricing/),
 [Gregale pricing](/pricing).
+Google's [worker pool](https://cloud.google.com/run/pricing) and
+[Cloud SQL prices](https://cloud.google.com/sql/pricing) are for Iowa, for a month of 730 hours, after
+the free amount.
 The hello image ran on Gregale's production servers on December 28, 2026.

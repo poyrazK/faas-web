@@ -14,7 +14,7 @@
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 24, 2026._
+own pricing page or docs, checked on December 24, 2026; the team prices on January 1, 2027._
 
 ## Why teams leave Render
 
@@ -38,7 +38,7 @@ you move anything.
 
 | Platform                      | Free option                                                                 | Lowest paid option                                                                            | How compute is billed                                                     | Idle apps                                                               |
 | ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                                                         | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people                     | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
 | **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                                              | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
 | **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                                       | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
 | **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                                      | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
@@ -137,6 +137,29 @@ apps.
 [Managed Postgres pricing compared](/articles/managed-postgres-pricing-compared)
 has the database side in detail.
 
+### What a team of five pays
+
+Render's price jumps when the second person joins, because a Hobby workspace has one seat. A Pro
+workspace is $25 a month for any number of people. Here are five developers with an API, a worker and
+Postgres in production, 512 MB for each service, all of it always on:
+
+| Platform          | For the team                           | For the app                                                     |         A month |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------- | --------------: |
+| **Heroku**        | Nothing, up to 25 members              | Two dynos at $7, Postgres at $5                                 |             $19 |
+| **Railway**       | Pro, $20, with $20 of usage in it      | By memory and CPU                                               |        From $20 |
+| **Northflank**    | Nothing                                | Two services at $5.40, Postgres at $13.17                       |          $23.97 |
+| **DigitalOcean**  | Nothing                                | Two containers at $5, Postgres at $15                           |             $25 |
+| **Gregale Pro**   | In the plan, up to 50 members          | In the plan, with the database awake up to about 10 hours a day |             $30 |
+| **Render**        | Pro workspace, $25                     | Two instances at $7, Postgres at $6                             | $45 and storage |
+| **Gregale Scale** | In the plan, up to 200 members         | In the plan, with the database awake day and night              |             $99 |
+| **Fly.io**        | Team plan from the fourth person, $250 | Inside the $150 of usage that the plan includes                 |            $250 |
+
+If the $25 is your only reason to leave, four hosts here cost less than Render and have the same always-on
+database. Gregale Pro is for a team that also wants releases that undo themselves, and whose database rests
+at night. A worker that asks Postgres for jobs around the clock keeps it awake, needs Scale, and is then
+better off on Render. [The same stack with staging](/articles/team-hosting-cost-api-worker-postgres) shows
+what a second copy adds.
+
 ## The alternatives
 
 ### Gregale
@@ -149,17 +172,17 @@ instance in its own Firecracker microVM, with managed PostgreSQL, object
 storage and a preview environment for every pull request. A release goes to 1%,
 10%, 50% and then 100% of traffic and rolls back on its own if 5xx errors rise.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Extra use is billed by memory and time, CPU
-  included, up to a spend cap you set. There is no charge for the workspace.
+- **Pricing:** paid plans are Hobby $10, Pro $30 and Scale $99 a month, with no charge for the
+  workspace or for each person. Pro covers 25 apps with 1 GB each and 1,000 GB-RAM-hours, and keeps
+  its Postgres awake about 10 hours a day; a database in use day and night needs Scale. Extra use is
+  billed by memory and time, CPU included, up to a spend cap you set. Gregale Free is $0 for 1 app
+  with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Render when:** you run several small APIs that are quiet part
   of the day, or a bad deploy must not reach every user.
 - **Watch out for:** one region today; no persistent disks, so state goes in
   managed PostgreSQL or object storage; not built for static sites. An app busy
   around the clock costs less on Render's $7 instance. Progressive rollouts,
-  workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby,
+  team organizations, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby,
   and Free allows one hourly cron.
 
 ### Railway

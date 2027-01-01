@@ -18,7 +18,7 @@ a model that is ready to call.
 | A backend with Postgres and a fixed monthly price | [Gregale](#gregale) or [Render](#the-other-app-hosts)        |
 
 _Gregale publishes this page, and Gregale has no GPUs. Prices come from each
-vendor's own pages, checked on December 25, 2026._
+vendor's own pages, checked on December 25, 2026; the team plans on January 1, 2027._
 
 ## What Modal costs
 
@@ -49,6 +49,23 @@ for one day and 5 scheduled functions.
 A small API with a quarter of a core and 512 MiB, running all month, is about $11.
 That fits in the free credits. So for a small Python API, price is rarely the
 reason to leave Modal.
+
+### What five people pay before the first GPU starts
+
+Starter stops at 3 people. For two more, a workspace needs Team: $250 a month with $100 of credits in it
+and unlimited seats. Other platforms count differently:
+
+| Platform             | Plan for five people                        | A month, before usage      |
+| -------------------- | ------------------------------------------- | -------------------------- |
+| **Modal**            | Team, unlimited seats                       | $250, with $100 of credits |
+| **Beam**             | Team, $89 with 3 seats, and two more at $25 | $139                       |
+| **Koyeb**            | Pro, up to 10 users                         | $29, with $10 of compute   |
+| **Google Cloud Run** | No plan, and access control is free         | $0                         |
+| **Runpod, Baseten**  | Their price pages list no charge per person | $0                         |
+
+Often only one or two of the five work on the model. Then keep Modal on Starter for them and run the API and
+the database somewhere that has room for everybody. [Use both](#use-both) shows how to split it. On Gregale
+that part is $30 a month on Pro for up to 50 people, if the database is awake up to about 10 hours a day.
 
 ## GPU alternatives compared
 
@@ -160,27 +177,27 @@ Anthropic, and your code waits for the answer. Any app host can run that, and yo
 get things Modal leaves to you: a database, your own domain without a Team plan, and
 a test copy for each pull request.
 
-| Host                 | Lowest price                                                 | Postgres                              | When nobody calls the API                    |
-| -------------------- | ------------------------------------------------------------ | ------------------------------------- | -------------------------------------------- |
-| **Google Cloud Run** | 180,000 vCPU-seconds and 2 million requests a month are free | Separate: Cloud SQL, billed all month | Nothing to pay                               |
-| **Gregale**          | Gregale Hobby: $10 a month for 5 apps                        | One database included                 | Pauses about a second after the last request |
-| **Railway**          | $5 a month, with $5 of usage                                 | From a template                       | Sleeps, if you turn it on                    |
-| **Render**           | $7 a month for 512 MB                                        | From $6 a month                       | Paid services keep billing                   |
-| **Fly.io**           | $2.19 a month for 256 MB                                     | From $4 a month                       | Machines can stop                            |
+| Host                 | Lowest price                                                              | Postgres                              | When nobody calls the API                    |
+| -------------------- | ------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------- |
+| **Google Cloud Run** | 180,000 vCPU-seconds and 2 million requests a month are free              | Separate: Cloud SQL, billed all month | Nothing to pay                               |
+| **Gregale**          | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | One database included                 | Pauses about a second after the last request |
+| **Railway**          | $5 a month, with $5 of usage                                              | From a template                       | Sleeps, if you turn it on                    |
+| **Render**           | $7 a month for 512 MB                                                     | From $6 a month                       | Paid services keep billing                   |
+| **Fly.io**           | $2.19 a month for 256 MB                                                  | From $4 a month                       | Machines can stop                            |
 
 ### Gregale
 
 We make this one. It runs FastAPI, Flask, Django or any Dockerfile as a normal web
 app, without decorators.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours, with a Postgres database and hosting for MCP servers.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, with no charge per person. Pro covers 25 apps
+  with 1 GB each and 1,000 GB-RAM-hours, and keeps a database awake about 10 hours a day; on Scale it
+  can run day and night. Every paid plan has Postgres and hosting for MCP servers. Gregale Free is $0
+  for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Modal when:** the app is a web API or an MCP server with a database,
   and you want one price with a hard spend cap.
-- **Watch out for:** No GPUs. Memory stops at 512 MB per app on Hobby and 2 GB on
-  Scale. A small embedding model fits, a language model doesn't. A request can take 1 minute on
+- **Watch out for:** No GPUs. Memory stops at 512 MB per app on Hobby, 1 GB on Pro
+  and 2 GB on Scale. A small embedding model fits, a language model doesn't. A request can take 1 minute on
   Hobby and 15 on Scale, while a Modal function can run for 24 hours. It has one
   region, in Canada.
 

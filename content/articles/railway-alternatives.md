@@ -18,7 +18,7 @@ the better choice.**
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 24, 2026._
+own pricing page or docs, checked on December 24, 2026; the team prices on January 1, 2027._
 
 ## Why teams leave Railway
 
@@ -89,16 +89,16 @@ before you leave over the database.
 
 ## At a glance
 
-| Platform                      | Free option                                                                 | Lowest paid option                                       | How compute is billed                                                     | Idle apps                                                               |
-| ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render Starter: $7 a month, 512 MB, always on            | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
-| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
-| **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle       | Heroku Basic dyno: $7 a month, 0.5 GB, always on         | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
-| **Coolify**                   | Self-host the dashboard for free on your own server                         | Coolify Cloud starts at $5 a month for 2 servers         | You pay the server provider separately                                    | The server bill continues while apps are idle                           |
+| Platform                      | Free option                                                                 | Lowest paid option                                                        | How compute is billed                                                     | Idle apps                                                               |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render Starter: $7 a month, 512 MB, always on                             | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                              | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                      | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                  | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| **Heroku**                    | None. Heroku Eco dynos are $5 a month and sleep after 30 minutes idle       | Heroku Basic dyno: $7 a month, 0.5 GB, always on                          | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
+| **Coolify**                   | Self-host the dashboard for free on your own server                         | Coolify Cloud starts at $5 a month for 2 servers                          | You pay the server provider separately                                    | The server bill continues while apps are idle                           |
 
 ### Workers, databases and regions
 
@@ -132,11 +132,25 @@ choice. That changes when apps are idle part of the day: the same app awake for
 eight hours a day uses about 124 GB-RAM-hours. It fits in the $10 plan and
 leaves 76 for the plan's other four apps.
 
-For a team, seats and staging matter more than the instance. Our model of an
-API, a worker and PostgreSQL in production and staging, for four developers,
-came to [about $20 on Railway Pro and $65 on Render](/articles/team-hosting-cost-api-worker-postgres).
-On Gregale it was $30 on Pro if the databases can sleep part of the day, and
-about $100 on Scale if the worker polls Postgres around the clock.
+### Five developers, with a staging copy
+
+A Railway Hobby workspace is for one developer, and a project in it holds up to 3 members. A team of
+five needs Pro: $20 a month with $20 of usage in it and unlimited seats. That is hard to beat. This is
+an API, a worker and Postgres, once for production and once for staging:
+
+| Platform                      | Production | With staging                                                        |
+| ----------------------------- | ---------- | ------------------------------------------------------------------- |
+| **Railway Pro**               | From $20   | About $20 in our model, still inside the included usage             |
+| **Heroku**                    | $19        | $38                                                                 |
+| **DigitalOcean App Platform** | $25        | $42, with a $7 development database for staging                     |
+| **Gregale Pro**               | $30        | $30, if the databases are awake up to about 10 hours a day together |
+| **Render Pro**                | $45        | $65                                                                 |
+| **Gregale Scale**             | $99        | About $100, with a worker that polls Postgres all day               |
+| **Fly.io Team**               | $250       | $250, with $150 of usage in it                                      |
+
+So a team rarely leaves Railway to save money. It leaves for a fixed price, another region, its own cloud
+account, or a release that reaches one percent of the traffic first. The line items are in
+[what a team pays for an API, a worker and Postgres](/articles/team-hosting-cost-api-worker-postgres).
 
 ## The alternatives
 
@@ -153,19 +167,18 @@ rise; on Railway a new deployment takes all traffic once its health check
 passes. Managed PostgreSQL, object storage, crons, workflows and MCP servers
 are built in, with a preview environment for every pull request on every plan.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. Compute is billed by memory and time, as on
-  Railway, but CPU is included, it bills only while an instance runs, and a
-  spend cap you set stops the bill.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, and nobody pays per seat. Pro covers 25 apps
+  with 1 GB each and 1,000 GB-RAM-hours, enough for an API and a worker of 512 MB that never stop. Its
+  database can be awake about 10 hours a day; one that never rests needs Scale. Compute is billed by memory and
+  time, as on Railway, but CPU is included, it bills only while an instance runs, and a spend cap you
+  set stops the bill. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Railway when:** you want releases that reach real traffic
   gradually and roll themselves back, apps that stop billing about a second
   after they go idle, and a fixed plan whose spend cap is on from the start.
 - **Watch out for:** one region today; no durable local disk, so state goes in
   managed PostgreSQL or object storage; no managed MySQL or MongoDB. An app
   busy around the clock usually costs less on Railway. Progressive rollouts,
-  jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
+  team organizations, jobs, workflows and MCP hosting are in beta, managed PostgreSQL starts on Hobby, and Free allows one hourly cron.
 
 ### Render
 

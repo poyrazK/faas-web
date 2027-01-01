@@ -5,19 +5,25 @@ scales to zero but takes about 15 seconds to resume. Supabase keeps
 branches but runs a paid database all the time. Prisma Postgres bills per
 query instead of per hour. PlanetScale Postgres starts at $5 a month for a
 database that's always on. No one beats Neon's free plan for a database
-that sleeps most of the day. Checked December 9, 2026.
+that sleeps most of the day. Checked December 9, 2026, and the prices of all
+but Aurora again on January 1, 2027.
 
 ## Compared
 
-|                          | Scales to zero                                                        | Wake time                                   | Branches                                                     | Free plan                                              | Cheapest paid                                                      |
-| ------------------------ | --------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| **Neon**                 | After 5 min; on Launch it can be turned off, on Scale 1 min to 1 week | "A few hundred milliseconds" (Neon)         | 10 per project (25 on Scale); extra $1.50 a branch-month     | 100 CU-hours and 1 GB per project, 100 projects        | Launch: $0.106 per CU-hour, $0.35 per GB-month, no minimum         |
-| **Gregale**              | After 2 min by default, 1 min to 1 hour                               | 1.1 to 1.75 s to connect cold in our test   | Branches with a TTL; 2 short-lived on Hobby, 5 Pro, 20 Scale | None                                                   | Hobby: $10 a month with 1 database, 1 GiB, 25 CU-hours, and 5 apps |
-| **Xata**                 | Yes                                                                   | "~1s" on Xata Cloud                         | Included, no per-branch fee                                  | Free trial                                             | From $0.012 an hour plus $0.28 per GB-month                        |
-| **Aurora Serverless v2** | Auto-pause at 0 ACUs after 5 min to 1 day                             | About 15 s; 30 s or more after a day paused | No (clones and snapshots instead)                            | AWS free plan: up to 4 ACUs and 1 GiB per cluster      | Per ACU-hour plus storage                                          |
-| **Supabase**             | No; Free projects pause after a week of inactivity                    | –                                           | $0.01344 per branch-hour on Pro and Team                     | 2 active projects                                      | Pro from $25 a month                                               |
-| **Prisma Postgres**      | Not stated; billed per operation, not per hour                        | –                                           | Not stated                                                   | 200,000 operations and 2 GB; queries stop at the limit | Starter: $10 a month for 1M operations and 10 GB                   |
-| **PlanetScale Postgres** | No                                                                    | –                                           | –                                                            | None listed                                            | PS-5: $5 a month single node (512 MiB); $15 with high availability |
+|                          | Scales to zero                                                        | Wake time                                   | Branches                                                     | Free plan                                              | Lowest paid price                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| **Neon**                 | After 5 min; on Launch it can be turned off, on Scale 1 min to 1 week | "A few hundred milliseconds" (Neon)         | 10 per project (25 on Scale); extra $1.50 a branch-month     | 100 CU-hours and 1 GB per project, 100 projects        | Launch: $0.106 per CU-hour, $0.35 per GB-month, no minimum                                                              |
+| **Gregale**              | After 2 min by default, 1 min to 1 hour                               | 1.1 to 1.75 s to connect cold in our test   | Branches with a TTL; 2 short-lived on Hobby, 5 Pro, 20 Scale | None                                                   | Hobby: $10 a month with 1 database, 1 GiB, 25 CU-hours, and 5 apps; Pro: $30 with 3 databases, 75 CU-hours, and 25 apps |
+| **Xata**                 | Yes                                                                   | "~1s" on Xata Cloud                         | Included, no per-branch fee                                  | Free trial                                             | No public price any more: ask its sales team                                                                            |
+| **Aurora Serverless v2** | Auto-pause at 0 ACUs after 5 min to 1 day                             | About 15 s; 30 s or more after a day paused | No (clones and snapshots instead)                            | AWS free plan: up to 4 ACUs and 1 GiB per cluster      | Per ACU-hour plus storage                                                                                               |
+| **Supabase**             | No; Free projects pause after a week of inactivity                    | –                                           | $0.01344 per branch-hour on Pro and Team                     | 2 active projects                                      | Pro from $25 a month                                                                                                    |
+| **Prisma Postgres**      | Not stated; billed per operation, not per hour                        | –                                           | Not stated                                                   | 200,000 operations and 2 GB; queries stop at the limit | Starter: $10 a month for 1M operations and 10 GB                                                                        |
+| **PlanetScale Postgres** | No                                                                    | –                                           | –                                                            | None listed                                            | PS-5: $5 a month single node (512 MiB); $15 with high availability                                                      |
+
+**Xata is changing owners.** [ClickHouse announced on November 9, 2026](https://clickhouse.com/blog/managed-postgres-ga-xata-acquisition)
+that it is buying Xata. New sign-ups are [still open](https://xata.io/blog/xata-is-joining-clickhouse), and Xata says it
+will move its customers to ClickHouse's own managed Postgres once that has the same features. It gives no date,
+and its pricing page lists no prices now. Ask about both before you put production there.
 
 ## What a busy-by-day app costs on Neon
 
@@ -47,11 +53,31 @@ bursts](/articles/aurora-serverless-v2-cost-between-bursts).
 If the bill is high because of the second or third column, a setting solves it, and you don't need to
 move. The trace is a model. Export a week of your own usage and put it in its place.
 
+## What a team of five pays for the database and the app
+
+People are free on most of these. Neon and Supabase list unlimited members, and Prisma has no charge per
+person. What decides the bill is how many hours the database is in use, and where the app runs. Here is an
+API and a worker with 512 MB each, next to the smallest database, before storage:
+
+| Setup                                | Database in use 10 hours a day | Day and night |
+| ------------------------------------ | -----------------------------: | ------------: |
+| **Railway Pro**, app and database    |                       From $20 |      From $20 |
+| **Gregale**, app and database        |                     $30 on Pro |  $99 on Scale |
+| **Neon Launch**, app on Gregale Pro  |                         $38.06 |        $49.35 |
+| **Render Pro workspace**, both       |                            $45 |           $45 |
+| **Supabase Pro**, app on Gregale Pro |                            $55 |           $55 |
+
+So if your database never rests, don't move it to Gregale to save money. Keep it on Neon and run only the
+app on Pro: together they cost half of Scale. An app on Pro or Scale can reach a database elsewhere after
+`gregale app egress-ports add 5432`. Put both close to each other, because every query makes the trip. Gregale
+runs near Montreal.
+
 ## Pick by what you'd miss
 
 - **Scale to zero, outside a hosting platform:** Xata, which also keeps
-  branches and has no per-branch fee. Aurora Serverless v2 pauses too, but a
-  15-second resume rules it out for a user-facing first request.
+  branches and has no per-branch fee, if its new owner's plans suit you. Aurora
+  Serverless v2 pauses too, but a 15-second resume rules it out for a
+  user-facing first request.
 - **A database that's always on, for the least money:** PlanetScale
   Postgres at $5 a month for a single small node. Our
   [managed Postgres pricing comparison](/articles/managed-postgres-pricing-compared)
@@ -91,21 +117,22 @@ measurement, 0.92 seconds with `app-wake` on; see
 What you give up compared with Neon:
 
 - **No free plan.** Managed Postgres starts at Hobby, $10 a month.
-- **No always-on compute.** Every plan suspends idle databases; Hobby's 25
-  CU-hours keep the smallest database awake about 100 hours a month.
+- **Few hours on the lower plans.** Every plan suspends idle databases. Hobby's
+  25 CU-hours keep the smallest one awake about 3 hours a day, Pro's 75 about
+  10 hours, and Scale's 200 the whole month.
 - **One zone, no high-availability promise.** Recovery is point-in-time
   restore and a 7-day undo for deletes.
 - **Usage is capped by default.** Compute and storage past the plan are
   billed only if you turn on overage.
 
-For a database alone, Neon Free is cheaper. Gregale makes sense when the
-$10 also replaces your app hosting.
+For a database alone, stay on Neon. Gregale makes sense when the plan also
+replaces your app hosting, and the database rests for part of the day.
 
 ## Sources
 
 Gregale facts come from the [Postgres docs](/docs/postgres) and our
 [cold-start measurement](/articles/postgres-slow-first-query-after-idle).
-Other providers, checked December 9, 2026:
+Other providers, checked December 9, 2026, and all prices but Aurora's again on January 1, 2027:
 [Neon pricing](https://neon.com/pricing),
 [Xata pricing](https://xata.io/pricing),
 [Aurora Serverless v2 auto-pause](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html),

@@ -16,7 +16,8 @@ Hyperdrive now solve two of the most common reasons to leave.**
 | You want to run it on your own servers       | `workerd`, the open-source Workers runtime                 | [Self-hosting](#open-source-and-self-hosted)                  |
 
 _Gregale publishes this page. Each entry says where that platform is the better choice.
-Prices and limits are from each vendor's own pages, checked on December 24, 2026._
+Prices and limits are from each vendor's own pages, checked on December 24, 2026; the team and
+database prices on January 1, 2027._
 
 ## When to stay on Cloudflare Workers
 
@@ -88,16 +89,16 @@ reason to leave, another edge platform won't help. Go to the next table.
 
 ### Hosts that run containers
 
-| Platform                  | Free option                                                                 | Lowest paid option                                      | Longest request                     | When nobody uses it                                              |
-| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
-| **Cloudflare Containers** | None                                                                        | Workers Paid, $5 a month, plus usage                    | No fixed limit                      | Sleeps after a time you set                                      |
-| **Google Cloud Run**      | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                    | 60 minutes                          | Scales to zero                                                   |
-| **Fly.io**                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB | You set the idle limit              | A Machine can stop or suspend                                    |
-| **Vercel**                | Vercel Hobby, for personal projects only                                    | Vercel Pro: $20 a month                                 | 5 minutes, up to 800 seconds on Pro | No CPU charge while idle                                         |
-| **AWS Lambda**            | 1 million requests and 400,000 GB-seconds a month                           | No plan: pay per use                                    | 30 minutes                          | Costs nothing                                                    |
-| **Railway**               | Railway Free: $5 of usage a month, for small apps                           | Railway Hobby: $5 a month, including $5 of usage        | 15 minutes                          | Keeps running unless you turn on Serverless                      |
-| **Render**                | Free web services that sleep after 15 minutes                               | Render Starter: $7 a month, 512 MB                      | Not listed on its web services page | Paid instances run all the time                                  |
-| **Gregale**               | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                   | 1 minute on Hobby, 15 on Scale      | Pauses about a second after the last request, then costs nothing |
+| Platform                  | Free option                                                                 | Lowest paid option                                                        | Longest request                     | When nobody uses it                                              |
+| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------- |
+| **Cloudflare Containers** | None                                                                        | Workers Paid, $5 a month, plus usage                                      | No fixed limit                      | Sleeps after a time you set                                      |
+| **Google Cloud Run**      | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                      | 60 minutes                          | Scales to zero                                                   |
+| **Fly.io**                | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | You set the idle limit              | A Machine can stop or suspend                                    |
+| **Vercel**                | Vercel Hobby, for personal projects only                                    | Vercel Pro: $20 a month                                                   | 5 minutes, up to 800 seconds on Pro | No CPU charge while idle                                         |
+| **AWS Lambda**            | 1 million requests and 400,000 GB-seconds a month                           | No plan: pay per use                                                      | 30 minutes                          | Costs nothing                                                    |
+| **Railway**               | Railway Free: $5 of usage a month, for small apps                           | Railway Hobby: $5 a month, including $5 of usage                          | 15 minutes                          | Keeps running unless you turn on Serverless                      |
+| **Render**                | Free web services that sleep after 15 minutes                               | Render Starter: $7 a month, 512 MB                                        | Not listed on its web services page | Paid instances run all the time                                  |
+| **Gregale**               | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | 1 minute on Hobby, 15 on Scale      | Pauses about a second after the last request, then costs nothing |
 
 **Deno Deploy is not an option for a new app.** The Deno team announced on October 9, 2026 that
 it is joining Cloudflare, and Deno Deploy closes six months later, in April 2027. See
@@ -122,6 +123,25 @@ of CPU and takes 200 ms, because it waits for a database. It has 512 MB of memor
 So for a small, busy API, Workers is already near the bottom, and price is a weak reason to move.
 We are the most expensive one here, because this app never rests. If the same app is awake for
 four hours a day, it fits in the $10 plan together with four others.
+
+### What a team of five pays, with Postgres
+
+Workers Paid is $5 a month for the whole account, and the price list has no charge per member. The
+database is the part that's missing: PostgreSQL comes from another company, with a second bill and a
+second list of people. For five developers and a database that is in use all day:
+
+| Setup                    | How it adds up                                                    | A month                          |
+| ------------------------ | ----------------------------------------------------------------- | -------------------------------- |
+| **Workers and Neon**     | $5, and $19.35 for Neon's smallest size awake all month on Launch | $24.35, then storage and use     |
+| **Workers and Supabase** | $5, and Supabase Pro at $25                                       | $30                              |
+| **Railway Pro**          | $20, with $20 of usage in it and unlimited seats                  | From $20                         |
+| **Render Pro workspace** | $25, an API and a worker at $7 each, Postgres at $6               | $45 and storage                  |
+| **Vercel Pro**           | Five developers at $20                                            | $100, and a Marketplace database |
+| **Gregale Scale**        | API, worker and database on one plan, 200 members                 | $99                              |
+
+If the database rests at night, Gregale Pro covers the same setup for $30 and 50 members: it keeps a small
+database awake for about 10 hours a day. So the move doesn't save a team money. It puts the code, the
+database and the people in one place, and your code no longer has to fit in 128 MB.
 
 ## Each alternative in short
 
@@ -192,9 +212,10 @@ with native packages.
   you set each percentage and watch the errors yourself.
 - **Idle apps cost nothing.** An app pauses about a second after its last request.
 - **Postgres in the same place.** One command adds a managed database and its connection string.
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month, and it stops
-  at that amount. Paid plans are Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps
-  with 512 MB each and 200 GB-RAM-hours. A spend cap is on from the start.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, for the team and not per person. Pro covers 25
+  apps with 1 GB each and 1,000 GB-RAM-hours. Its database can be awake about 10 hours a day, and on
+  Scale day and night. A spend cap is on from the start. Gregale Free is $0 for 1 app with 256 MB and
+  20 GB-RAM-hours a month.
 - **Better than Workers when:** your code needs real Python, Node.js or a Docker image, and it is
   quiet for part of the day.
 - **Watch out for:** one region, in Canada. For users far away, an edge platform is faster. App

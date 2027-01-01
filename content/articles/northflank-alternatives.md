@@ -20,7 +20,7 @@ the better choice.**
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 24, 2026._
+own pricing page or docs, checked on December 24, 2026; the team prices on January 1, 2027._
 
 ## Why teams leave Northflank
 
@@ -122,16 +122,16 @@ save little.
 
 ## At a glance
 
-| Platform                      | Free option                                                                   | Lowest paid option                                       | How compute is billed                                                     | Idle apps                                                    |
-| ----------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Northflank**, to compare    | Northflank Sandbox: 2 services, 2 jobs and 1 database; needs a payment method | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Keep running and billing                                     |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                   | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pause about a second after the last request and stop billing |
-| **Railway**                   | Railway Free: $5 of usage a month, for small apps that can sleep              | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Keep running unless you turn on Serverless                   |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle               | Render Starter: $7 a month, 512 MB, always on            | Monthly price per instance, plus a workspace plan                         | Only free web services spin down                             |
-| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend and start on the next request   |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month      | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scale to zero; minimum instances are billed while idle       |
-| **Koyeb**                     | None for new accounts without Pro                                             | Koyeb Pro: $29 a month, $10 of compute included          | By the second                                                             | Can scale to zero                                            |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                              | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate                          |
+| Platform                      | Free option                                                                   | Lowest paid option                                                        | How compute is billed                                                     | Idle apps                                                    |
+| ----------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Northflank**, to compare    | Northflank Sandbox: 2 services, 2 jobs and 1 database; needs a payment method | Northflank 0.5 vCPU / 1 GB plan: $12 a month                              | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Keep running and billing                                     |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                   | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | By memory and time, CPU included, only while an instance runs             | Pause about a second after the last request and stop billing |
+| **Railway**                   | Railway Free: $5 of usage a month, for small apps that can sleep              | Railway Hobby: $5 a month, including $5 of usage                          | By the second: $10 per GB of memory and $20 per vCPU a month              | Keep running unless you turn on Serverless                   |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle               | Render Starter: $7 a month, 512 MB, always on                             | Monthly price per instance, plus a workspace plan                         | Only free web services spin down                             |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card   | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | By the second while a Machine runs                                        | Machines can stop or suspend and start on the next request   |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month      | No plan: pay per use                                                      | While starting, shutting down or handling a request, rounded up to 100 ms | Scale to zero; minimum instances are billed while idle       |
+| **Koyeb**                     | None for new accounts without Pro                                             | Koyeb Pro: $29 a month, $10 of compute included                           | By the second                                                             | Can scale to zero                                            |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                              | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                  | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate                          |
 
 ### Databases, releases and regions
 
@@ -164,6 +164,27 @@ so price alone is a weak reason to move. It changes when you have several apps t
 are quiet for part of the day. Five such apps, each awake for three hours a day, use
 about 232 GB-RAM-hours on Gregale: the $10 plan plus $1.58 over its allowance. On
 Northflank the same five cost $27 a month, because they never stop.
+
+### The plan that five people need
+
+Northflank doesn't count people, on any plan. Some tools on this page do, and then the seat costs more
+than the server. Five developers with an API, a worker and Postgres, always on:
+
+| Platform          | Who can join                                                              | A month                                           |
+| ----------------- | ------------------------------------------------------------------------- | ------------------------------------------------- |
+| **Railway**       | Everybody, on Pro                                                         | From $20, with $20 of usage in it                 |
+| **Northflank**    | Everybody                                                                 | $23.97: two services at $5.40, Postgres at $13.17 |
+| **DigitalOcean**  | Everybody                                                                 | $25                                               |
+| **Gregale Pro**   | 50 members                                                                | $30, database awake up to about 10 hours a day    |
+| **Render**        | Everybody, on the Pro workspace                                           | $45 and storage                                   |
+| **Koyeb**         | 10 users on Pro                                                           | $54.12 before storage                             |
+| **Gregale Scale** | 200 members                                                               | $99, database awake day and night                 |
+| **Fly.io**        | 3 users on Developer, everybody on Team                                   | $250, with $150 of usage in it                    |
+| **Qovery**        | 3 users on Free and Starter, 10 on Growth; people who only look count too | $899 billed yearly, plus your cloud bill          |
+
+Porter's price page lists no charge per person: $13 per vCPU and $6 per GB of memory, next to the bill from
+your cloud. If the team needs its own cloud account, Northflank and Porter are the two to compare. If it
+doesn't, [the same stack with staging](/articles/team-hosting-cost-api-worker-postgres) shows the rest of the sum.
 
 ## The alternatives
 
@@ -268,9 +289,9 @@ set up. Three things are different from Northflank:
 Every pull request gets a preview environment on every plan. Managed PostgreSQL and
 object storage connect to an app with one command each.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month, and
-  it stops at the allowance. Paid plans are Hobby $10, Pro $30 and Scale $99 a month;
-  Hobby covers 5 apps with 512 MB each and 200 GB-RAM-hours.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, people included. Pro covers 25 apps with 1 GB each
+  and 1,000 GB-RAM-hours, with a database that can be awake about 10 hours a day. Scale is the plan for
+  one that is busy around the clock. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Northflank when:** you have a few APIs that are quiet part of the day, no
   platform team, and want safe releases without building a pipeline.
 - **Watch out for:** one region, no GPUs, no local persistent disk, no managed MySQL,

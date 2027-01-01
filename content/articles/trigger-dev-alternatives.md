@@ -63,18 +63,18 @@ affected.
 
 ## At a glance
 
-| Option                      | Task code in                                       | Where the code runs         | Free each month                                 | Lowest paid option                             |
-| --------------------------- | -------------------------------------------------- | --------------------------- | ----------------------------------------------- | ---------------------------------------------- |
-| **Trigger.dev**, to compare | TypeScript; Python as a script                     | Trigger.dev's machines      | $5 of usage, 20 concurrent runs                 | Hobby $10, with $10 of usage                   |
-| **Hatchet**                 | Python, TypeScript, Go, Ruby                       | Your workers                | 1 million runs and 1 million events             | $30 per million runs                           |
-| **Inngest**                 | TypeScript, Python, Go, Kotlin                     | Your app, called over HTTP  | 50,000 executions                               | Pro $99, with 1 million executions             |
-| **DBOS**                    | Python, TypeScript, Go, Rust, Java                 | Your app                    | The library, MIT license                        | Pro $99, with 1 million checkpoints            |
-| **BullMQ**                  | Node.js, Python, Go, PHP, .NET, Elixir, Rust       | Your workers                | The library                                     | Your Redis or Postgres                         |
-| **Temporal Cloud**          | Go, Java, Python, TypeScript, .NET, Ruby, PHP      | Your workers                | $5 of credits                                   | From $50 per million Actions                   |
-| **Cloudflare Workflows**    | TypeScript, Python                                 | Cloudflare Workers          | 3,000 steps a day                               | Workers Paid $5, with 500,000 steps            |
-| **AWS Lambda durable**      | JavaScript, TypeScript, Python, Java, Go, Rust, C# | AWS Lambda                  | Lambda's free tier, for compute                 | $8 per million operations, plus compute        |
-| **n8n Cloud**               | Mostly no code                                     | n8n's cloud, or your server | None; the self-hosted Community edition is free | Starter: 2,500 executions for 20 euros a month |
-| **Gregale**                 | Node, Python, Go                                   | Your app, on Gregale        | None for workflows                              | Hobby $10, with 5 apps and 200 GB-RAM-hours    |
+| Option                      | Task code in                                       | Where the code runs         | Free each month                                 | Lowest paid option                                                               |
+| --------------------------- | -------------------------------------------------- | --------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Trigger.dev**, to compare | TypeScript; Python as a script                     | Trigger.dev's machines      | $5 of usage, 20 concurrent runs                 | Hobby $10, with $10 of usage                                                     |
+| **Hatchet**                 | Python, TypeScript, Go, Ruby                       | Your workers                | 1 million runs and 1 million events             | $30 per million runs                                                             |
+| **Inngest**                 | TypeScript, Python, Go, Kotlin                     | Your app, called over HTTP  | 50,000 executions                               | Pro $99, with 1 million executions                                               |
+| **DBOS**                    | Python, TypeScript, Go, Rust, Java                 | Your app                    | The library, MIT license                        | Pro $99, with 1 million checkpoints                                              |
+| **BullMQ**                  | Node.js, Python, Go, PHP, .NET, Elixir, Rust       | Your workers                | The library                                     | Your Redis or Postgres                                                           |
+| **Temporal Cloud**          | Go, Java, Python, TypeScript, .NET, Ruby, PHP      | Your workers                | $5 of credits                                   | From $50 per million Actions                                                     |
+| **Cloudflare Workflows**    | TypeScript, Python                                 | Cloudflare Workers          | 3,000 steps a day                               | Workers Paid $5, with 500,000 steps                                              |
+| **AWS Lambda durable**      | JavaScript, TypeScript, Python, Java, Go, Rust, C# | AWS Lambda                  | Lambda's free tier, for compute                 | $8 per million operations, plus compute                                          |
+| **n8n Cloud**               | Mostly no code                                     | n8n's cloud, or your server | None; the self-hosted Community edition is free | Starter: 2,500 executions for 20 euros a month                                   |
+| **Gregale**                 | Node, Python, Go                                   | Your app, on Gregale        | None for workflows                              | Hobby $10, with 5 apps and 200 GB-RAM-hours; Pro $30, with 25 apps and 50 people |
 
 ## What the same job costs
 
@@ -100,6 +100,26 @@ machine for the job:** an always-on worker for Hatchet or Temporal costs a few d
 month or more. **Short jobs with many steps favor a price per second;** long jobs with
 one step favor a price per run. For an order with several steps and a wait, see
 [the same table for ten engines](/articles/temporal-alternatives#what-the-same-workload-costs).
+
+### When a sixth person joins
+
+Five people fit in the free plan of Trigger.dev and of Inngest. The next one can cost more than all your
+jobs, so count your team before you count runs. Seats on January 1, 2027:
+
+| Tool               | People in the plan                        | What the next person costs                                      |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------- |
+| **Trigger.dev**    | 5 on Free and Hobby                       | Pro: $50 a month with 25 people and $50 of usage, then $20 each |
+| **Inngest**        | 5 on Free, 15 on Pro                      | Pro: $99 a month, and $10 each after the 15th                   |
+| **DBOS**           | 2 on Pro, 10 on Teams                     | Teams: $499 a month. The library alone has no seats             |
+| **Hatchet Cloud**  | 3 without a card, 50 with one             | $10 each after the 50th                                         |
+| **Temporal Cloud** | Its price page lists no charge per person | Nothing                                                         |
+| **Gregale**        | 10 on Hobby, 50 on Pro, 200 on Scale      | Nothing until the plan is full                                  |
+
+Roles and single sign-on are another step. Trigger.dev and Inngest list them for Enterprise only. Hatchet
+includes them once you add a card, and Temporal in its base plan.
+
+On Gregale the $30 of Pro also pays for the API and its database, if that database is awake for up to about 10
+hours a day. Workflows that write to it around the clock need Scale, at $99.
 
 ## The alternatives
 
@@ -189,7 +209,8 @@ billing.
   Each step has its own retry policy, with three attempts by default.
 - **Waits last for days:** up to 30 on Hobby, 90 on Pro and 365 on Scale.
 - **Old runs keep old code.** A run stays on the deployment that started it.
-- **One bill:** the API, workflows, crons and PostgreSQL are on one plan, with a spend cap.
+- **One bill:** the API, workflows, crons and PostgreSQL are on one plan, with a spend cap. A
+  team takes Pro: $30 a month for 25 apps with 1 GB each, 1,000 GB-RAM-hours and 50 people.
 - **Better than Trigger.dev when:** you have a Python, Go or Node API, and want its
   background work in the same repository, deploy and log.
 - **Watch out for:** workflows are a preview feature on Hobby ($10 a month) and higher.

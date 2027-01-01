@@ -21,7 +21,7 @@ Gregale. If Heroku works and you pay by card, you don't have to move: it
 
 _Gregale publishes this page. Each entry says where that platform is the
 better choice, and every price names its vendor and comes from that vendor's
-own pricing page or docs, checked on December 25, 2026._
+own pricing page or docs, checked on December 25, 2026; the team prices on January 1, 2027._
 
 ## Why teams look for a Heroku alternative
 
@@ -81,18 +81,18 @@ for an app that is busy all day.
 
 ## At a glance
 
-| Platform                      | Free option                                                                 | Lowest paid option                                       | How compute is billed                                                     | Idle apps                                                               |
-| ----------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **Heroku**                    | None                                                                        | Heroku Eco: $5 a month for a shared pool of 1,000 hours  | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
-| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                    | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
-| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage         | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
-| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB  | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
-| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
-| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month             | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
-| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                     | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
-| **AWS Elastic Beanstalk**     | No charge for Beanstalk itself                                              | About $12 a month for one small instance, by AWS's count | By the AWS resources your environment runs                                | Instances bill while they run, idle or not                              |
-| **Dokku, Coolify**            | Free and open source on your own server                                     | Coolify Cloud: $5 a month for 2 servers                  | You pay for the server                                                    | The server bill continues while apps are idle                           |
-| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps                    | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
+| Platform                      | Free option                                                                 | Lowest paid option                                                        | How compute is billed                                                     | Idle apps                                                               |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Heroku**                    | None                                                                        | Heroku Eco: $5 a month for a shared pool of 1,000 hours                   | Monthly price per dyno                                                    | Eco dynos sleep; Basic and larger dynos run all the time                |
+| **Render**                    | Free web services (512 MB) that spin down after 15 minutes idle             | Render: $7 a month, 512 MB, always on                                     | Monthly price per instance, plus a workspace plan                         | Only free web services spin down; waking takes about a minute           |
+| **Railway**                   | Railway Free: $5 of usage a month                                           | Railway Hobby: $5 a month, including $5 of usage                          | By the second: $10 per GB of memory and $20 per vCPU a month              | Free services sleep; the Serverless setting sleeps a service when quiet |
+| **Fly.io**                    | Fly.io Free plan: up to 3 Machines; $5 of usage a month once you add a card | Fly.io shared-cpu-1x Machine: $2.19 a month with 256 MB                   | By the second while a Machine runs                                        | Machines can stop or suspend when idle and start on the next request    |
+| **DigitalOcean App Platform** | Static sites only (up to 3 apps)                                            | DigitalOcean service: $5 a month, 1 shared vCPU, 512 MiB                  | Monthly rate per service, prorated by the second                          | Services bill at their monthly rate; only jobs bill just while they run |
+| **Northflank**                | Northflank Sandbox: 2 services, 2 jobs and 1 database, always on            | Northflank 0.5 vCPU / 1 GB plan: $12 a month                              | By the second: $0.01667 per vCPU-hour, $0.00833 per GB-hour               | Sandbox services are always on                                          |
+| **Google Cloud Run**          | 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests a month    | No plan: pay per use                                                      | While starting, shutting down or handling a request, rounded up to 100 ms | Scales to zero; minimum instances are billed while idle                 |
+| **AWS Elastic Beanstalk**     | No charge for Beanstalk itself                                              | About $12 a month for one small instance, by AWS's count                  | By the AWS resources your environment runs                                | Instances bill while they run, idle or not                              |
+| **Dokku, Coolify**            | Free and open source on your own server                                     | Coolify Cloud: $5 a month for 2 servers                                   | You pay for the server                                                    | The server bill continues while apps are idle                           |
+| **Gregale**                   | Gregale Free: 1 app with 256 MB and 20 GB-RAM-hours a month                 | Gregale Hobby: $10 a month for 5 apps; Pro: $30 for 25 apps and 50 people | By memory and time, CPU included, only while an instance runs             | Pauses about a second after its last request and stops billing          |
 
 ## What a web process, a worker and Postgres cost
 
@@ -100,19 +100,37 @@ Entry prices hide the real bill, because a Heroku app is rarely one dyno. This i
 one web process and one worker, 512 MB each, running all month, with the smallest
 paid Postgres:
 
-| Host                      | How it adds up                                                                        |         A month |
-| ------------------------- | ------------------------------------------------------------------------------------- | --------------: |
-| Fly.io                    | 2 Machines at $3.69, Managed Postgres Developer at $4                                 |          $11.38 |
-| DigitalOcean App Platform | 2 components at $5, development database at $7                                        |             $17 |
-| Heroku                    | 2 Basic dynos at $7, Postgres Essential-0 at $5                                       |             $19 |
-| Render                    | 2 instances at $7, Postgres at $6                                                     | $20 and storage |
-| Railway                   | $10 if both processes hold 512 MB all month, before CPU; Postgres bills on usage too  |     $10 or more |
-| Gregale                   | $18.54 with one process awake all month, database included; about $37 with both awake |  $18.54 or more |
+| Host                      | How it adds up                                                                                                                         |         A month |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------: |
+| Fly.io                    | 2 Machines at $3.69, Managed Postgres Developer at $4                                                                                  |          $11.38 |
+| DigitalOcean App Platform | 2 components at $5, development database at $7                                                                                         |             $17 |
+| Heroku                    | 2 Basic dynos at $7, Postgres Essential-0 at $5                                                                                        |             $19 |
+| Render                    | 2 instances at $7, Postgres at $6                                                                                                      | $20 and storage |
+| Railway                   | $10 if both processes hold 512 MB all month, before CPU; Postgres bills on usage too                                                   |     $10 or more |
+| Gregale                   | Pro at $30 holds both processes all month, with the database awake up to about 10 hours a day; a database that never rests needs Scale |     $30, or $99 |
 
 Two things stand out. On fixed prices Heroku is already in the middle, so moving to
-Render to save money on small dynos doesn't work. And Gregale is the wrong choice
-for a worker that never rests: it pays off when processes are idle most of the day,
-where the same two processes and the database fit in the $10 plan.
+Render to save money on small dynos doesn't work. And Gregale is the wrong choice for a
+worker that asks the database for jobs day and night. It pays off when the processes and the
+database rest for part of the day: idle most of the time, all three fit in the $10 plan.
+
+### For a team of five, the order changes
+
+The table above counts machines, not people. Add the plan that five developers need, and it
+looks different:
+
+| Host         | What the team adds                                                            | A month         |
+| ------------ | ----------------------------------------------------------------------------- | --------------- |
+| Heroku       | Nothing: a Team holds up to 25 members. Its dynos start at Basic, without Eco | $19             |
+| Railway      | Pro workspace from $20, with $20 of usage in it. Hobby is for one developer   | From $20        |
+| DigitalOcean | Nothing. With the $15 Postgres in place of the development database           | $25             |
+| Gregale      | Nothing: Pro holds 50 members, Scale 200                                      | $30, or $99     |
+| Render       | Pro workspace at $25, because Hobby has one seat                              | $45 and storage |
+| Fly.io       | Team plan from the fourth person, with $150 of usage in it                    | $250            |
+
+So a team on Heroku already has one of the lowest bills, and Fly.io goes from nearly the lowest to the
+highest. Leave for something Heroku doesn't do, such as a release that starts with 1% of the traffic and
+goes back by itself. A staging copy on Heroku costs the same again: $38 for both.
 
 Outbound traffic can decide it for apps that serve files. Render charges $0.15 per
 GB after the first 5 GB on a Hobby workspace, Railway $0.05 per GB, and Fly.io
@@ -242,18 +260,17 @@ request. Every production release goes to 1% of traffic, then 10%, 50% and 100%,
 rolls back on its own if 5xx errors rise. Managed PostgreSQL, object storage, crons
 and a preview environment for every pull request are built in.
 
-- **Pricing:** Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a
-  month, and stops at the allowance rather than billing you. Paid plans are
-  Hobby $10, Pro $30 and Scale $99 a month; Hobby covers 5 apps with 512 MB
-  each and 200 GB-RAM-hours. An idle app uses none of the allowance, and a
-  spend cap you set stops any overage.
+- **Pricing:** Hobby $10, Pro $30 and Scale $99 a month, with no charge per person. Pro covers 25 apps
+  with 1 GB each and 1,000 GB-RAM-hours, and its database can be awake about 10 hours a day. Scale
+  keeps one awake day and night. An idle app uses none of the allowance, and a spend cap you set stops
+  any overage. Gregale Free is $0 for 1 app with 256 MB and 20 GB-RAM-hours a month.
 - **Better than Heroku when:** you have several apps that are quiet most of the day, or
   you want a bad release to undo itself. Gregale reads the same `Procfile`, including
   its release command, and builds Node, Python and Go from source without a
   Dockerfile.
 - **Watch out for:** one region today, near Montreal; no add-on marketplace; no
   durable local disk, so state goes in managed PostgreSQL or object storage.
-  Progressive rollouts, workflows and MCP hosting are in beta, managed PostgreSQL
+  Progressive rollouts, team organizations, workflows and MCP hosting are in beta, managed PostgreSQL
   starts on Hobby, and Free allows one hourly cron.
 
 ## How to move off Heroku without losing data
