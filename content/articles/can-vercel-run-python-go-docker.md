@@ -157,8 +157,8 @@ a second later. The differences are elsewhere:
 
 - **Waking up.** An app parks after 1 minute idle on Free and Hobby. The next
   request restores it from a snapshot in 50 to 83 ms in
-  [our measurements](/articles/cold-start-times-by-language), with its memory as
-  it was, so your code doesn’t start again from zero.
+  [our measurements](/articles/cold-start-times-by-language), with your app already
+  started, so your code doesn’t start again from zero.
 - **CPU is included.** You pay for the plan’s memory while the app runs, and
   nothing extra for heavy computing.
 - **One price with Postgres.** Hobby is $10 a month for 5 apps with 512 MB

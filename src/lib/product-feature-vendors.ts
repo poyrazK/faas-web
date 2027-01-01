@@ -238,7 +238,7 @@ export const PRODUCT_FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> =
       {
         platform: 'Gregale',
         approach:
-          'On for each connected repository, on every plan. The app and its declared services run at a separate address, without production values, and are removed when the pull request closes.',
+          'On for each connected repository, on every plan. The app and its declared services run at a separate address, without production values, and are removed 24 hours after the pull request closes.',
       },
     ],
     sources: [
@@ -649,7 +649,7 @@ export const PRODUCT_FEATURE_VENDORS: Readonly<Record<string, FeatureVendors>> =
       {
         platform: 'Gregale',
         approach:
-          'Five roles and included seats from Hobby up, in beta: 10, 50 or 200 people by plan. The audit log covers 90 days on every plan, Free too.',
+          'Five roles and included seats from Hobby up, in beta: 10, 50 or 200 people by plan. The audit log covers 90 days on every plan, with a gap for releases made without steps.',
       },
     ],
     sources: [

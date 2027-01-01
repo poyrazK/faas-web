@@ -85,7 +85,18 @@ describe('features catalog', () => {
 
   it('opens a page with a lead with its name, measured results and a picture', () => {
     const pages = FEATURES.filter((feature) => feature.lead);
-    expect(pages.map((feature) => feature.slug)).toEqual(['gradual-releases']);
+    expect(pages.map((feature) => feature.slug).sort()).toEqual([
+      'deployments',
+      'environments',
+      'error-tracking-and-logs',
+      'firecracker-scale-to-zero',
+      'gradual-releases',
+      'managed-postgres',
+      'one-platform',
+      'pull-request-previews',
+      'reliability',
+      'teams',
+    ]);
     for (const feature of pages) {
       const { facts, picture, planNote } = feature.lead!;
       expect(feature.headline.startsWith(`${feature.title}:`), feature.slug).toBe(true);

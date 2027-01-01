@@ -637,13 +637,32 @@ gregale workflow events RUN_ID approved --payload '{"by":"mia"}'`,
     maturity: 'GA & Beta',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Firecracker microVMs that sleep and wake',
-    headline: 'A virtual machine for every app, awake in a third of a second',
+    headline: 'Firecracker microVMs that sleep and wake: sleeping cost a visitor 0.15 seconds',
     summary:
-      'Every instance runs in its own Firecracker microVM with its own kernel. An idle app is saved to disk with its memory intact, so the next request continues from there instead of starting the app again.',
+      'Each app runs in a virtual machine with its own kernel. It sleeps when nobody asks, and the next request wakes it without starting the app again.',
     problem:
-      'Most hosts make you choose. Either your app shares a kernel with other customers, or it gets its own machine that runs, and bills, all night for nobody. And when a sleeping container wakes, it starts from zero: load the framework, open the connections, warm up.',
-    overview: `Bring a Dockerfile, an image or plain source. If your app calls another of your services and both are asleep, Gregale wakes them together. ${RESTORE_TARGET}. ${RESTORE_CONTEXT}`,
-    updatedOn: '2026-12-25',
+      'Your staging, three internal tools and the API for one large customer are quiet most of the day. You can pay for them around the clock. Or you accept containers that share a kernel with other customers and start from zero after each break.',
+    overview: `Bring a Dockerfile, an image or plain source. After a deploy Gregale starts the app once and saves the running machine to disk. Each wake continues from that saved state. If your app calls another of your services and both are asleep, they wake together. ${RESTORE_TARGET}. ${RESTORE_CONTEXT}`,
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '0.15 s', label: 'is what sleeping added to the first request' },
+        { value: '41 to 77 ms', label: 'to bring the saved machine back' },
+        { value: '8 of 8', label: 'wakes continued the started app without a new boot' },
+      ],
+      picture: {
+        name: 'firecracker-scale-to-zero',
+        width: 932,
+        height: 532,
+        mobileWidth: 412,
+        mobileHeight: 622,
+        alt: 'The list of instances in the Gregale console: six are running and one, nightly-etl, is parked. Each line shows the app and its memory size.',
+        caption:
+          'Instances in the console, with example data. A parked one uses no memory until the next request.',
+      },
+      planNote:
+        'Every plan can let apps sleep. For the one where each first request must be fast, Pro can keep 3 copies awake all the time and Scale 10.',
+    },
     codeTitle: 'Refresh connections after a wake, and wake services together',
     codeLanguage: 'yaml',
     codeSnippet: `# gregale.yaml: refresh in-memory connections right after a wake
@@ -658,31 +677,31 @@ services:
     build: ./billing
     x-gregale-wake-ahead: true`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We put a small shop API to sleep five times and timed the next request from a laptop in Istanbul. The request reads orders from Postgres, so each number covers the network, the wake, the app and the query. The last line is Gregale’s own timeline of the final wake.',
-      output: `request                    1      2      3      4      5   median
-first after sleeping   0.875  0.826  0.843  0.822  0.820   0.826 s
-the next one           0.492  0.479  0.476  0.484  0.484   0.484 s
-
-restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
+        'We put a small Node.js app to sleep eight times and timed the next request from a laptop in Istanbul. The app counts its requests in memory and reports when its process started.',
+      output: `request                  1     2     3     4     5     6     7     8  median
+first after sleeping  0.62  0.62  0.61  0.62  0.64  0.63  0.61  0.67  0.62 s
+the next one          0.47  0.47  0.46  0.47  0.48  0.46  0.47  0.50  0.47 s`,
       results: [
-        { label: 'What sleeping cost that visitor', value: '0.34 seconds' },
-        { label: 'Bringing the saved machine back', value: '76 ms' },
-        { label: 'Until the app answered its health check', value: '5 ms more' },
+        { label: 'What sleeping added to the first request', value: '0.15 seconds' },
+        { label: 'Bringing the saved machine back', value: '41 to 77 ms' },
+        { label: 'Until the app was running', value: '68 to 128 ms' },
+        { label: 'The same app, booted from nothing', value: '460 ms' },
+        { label: 'Wakes that continued the started app', value: '8 of 8' },
       ],
-      note: 'Distance is most of the rest. In a December 15 test, a client in Canada saw a median of 206 ms after sleep and 30 ms while the app was awake, over 12 trials.',
+      note: 'The counter began at the same number after every wake, because each one goes back to the state saved after the deploy. Most of the 0.47 seconds is distance. In a December 15 test, a client in Canada saw a median of 206 ms after sleep and 30 ms while the app was awake, over 12 trials.',
     },
     highlights: [
       {
-        title: 'Its own kernel, not a shared one',
+        title: 'A kernel of its own',
         detail:
-          'Instances don’t share an operating system with other customers. Each has its own Linux kernel, memory limit and network, held by the hypervisor.',
+          'Each instance has its own Linux kernel, memory limit and network, held by the hypervisor. Other customers are on the other side of that wall.',
       },
       {
-        title: 'Nothing to start again',
+        title: 'A slow framework loads once per release',
         detail:
-          'The snapshot includes the running process and what it has in memory. A framework that takes seconds to load does it once, not on each wake.',
+          'The app starts after the deploy, and the saved machine includes the running process with everything it has loaded. A wake does not repeat that work.',
       },
       {
         title: 'Services wake together',
@@ -692,28 +711,12 @@ restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
       {
         title: 'A cold boot is always there',
         detail:
-          'A snapshot is a shortcut, not a requirement. If one is missing, or your after-restore hook fails, Gregale boots the app from its image instead.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'What separates you from other customers',
-        typicalPaas: 'Often a container on a shared Linux kernel',
-        gregale: 'A Firecracker virtual machine with its own kernel',
-      },
-      {
-        capability: 'The first request after a quiet night',
-        typicalPaas: 'Starts the process, loads the framework, connects again',
-        gregale: 'Continues from saved memory, with a cold boot as the fallback',
-      },
-      {
-        capability: 'An API that calls a sleeping service',
-        typicalPaas: 'The caller wakes first, then waits for the next one',
-        gregale: 'Declared dependencies wake at the same time',
+          'If the saved machine is missing, or your after-restore hook fails, Gregale boots the app from its image instead. Nothing depends on the saved copy.',
       },
     ],
     limits: [
       'The first request after a quiet period waits for the wake. Paid plans can keep a minimum number of instances ready.',
+      'After a sleep, memory goes back to the state saved after the deploy. Sessions, counters and caches that live only in the app are gone. Keep them in a database or a cache. A short pause of seconds or minutes usually keeps them, and you should not count on it.',
       'Local files don’t survive a sleep that ends in a cold boot or a new release. Keep files in a bucket and data in a database.',
       'A database may close a connection while the app sleeps. Most pools open a new one; for the rest, use the after-restore hook, which is in beta.',
     ],
@@ -747,17 +750,17 @@ restore=76ms readiness=5ms wake_to_running=123ms first_byte=346ms`,
         answer: `${RESTORE_TARGET}. ${RESTORE_CONTEXT} The platform interval runs from capacity admission to the first byte from your app: scheduling, restoring the snapshot and the internal proxy.`,
       },
       {
-        question: 'Do my Docker images run unchanged?',
+        question: 'Do our Docker images run unchanged?',
         answer:
           'A Linux/amd64 image that serves HTTP and keeps its data outside the container does. Gregale also warns you before a deploy when it sees code that relies on local files.',
       },
       {
-        question: 'Do I have to configure anything for services to wake together?',
+        question: 'Do we have to configure anything for services to wake together?',
         answer:
           'Not inside a project: it is on by default for the dependencies you declare. You can turn it on or off per app with gregale app wake-ahead.',
       },
       {
-        question: 'Am I billed while the app sleeps?',
+        question: 'Are we billed while the app sleeps?',
         answer:
           'Not for compute. An instance that serves requests also pauses about a second after its last one, and paused time is not billed. An app doing background work keeps running, and is billed, while it works.',
       },

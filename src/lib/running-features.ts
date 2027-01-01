@@ -281,15 +281,39 @@ gregale env version purge STRIPE_KEY --app my-api`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'How Gregale stays up',
-    headline: 'What happens when your app crashes, a release is broken or we have a bad day',
+    headline: 'How Gregale stays up: we broke an app four ways and counted the failed requests',
     summary:
-      'A crashed app is back in about a second and a release that cannot start never gets a visitor. What Gregale covers, and what it does not cover yet.',
+      'A release that cannot start never gets a visitor, and a crashed app is back within 2 seconds. With the cases that Gregale does not cover well yet.',
     problem:
-      'You are about to put a paying customer on a platform you do not know. The home page says reliable, and every home page says that. What you want to know is what happens at 3 a.m. when the process dies, and who tells you.',
+      'You are about to put paying customers on a platform your team does not know. Every home page says reliable. You want to know what happens at 3 a.m. when the process dies, and who tells you.',
     overview:
-      'We broke an app in several ways while visitors were using it and counted the failed requests. Below are the numbers, how each case is handled, and the cases where you need more than we offer today.',
+      'We killed the process of a small app, made one copy hang, released a version that cannot start and made a normal release. Requests kept coming the whole time. Below is what failed, how each case is handled, and where you need more than we offer today.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        {
+          value: '0 of 152',
+          label: 'requests failed while we released a version that cannot start',
+        },
+        {
+          value: '9 of 152',
+          label: 'failed when we killed the process four times, with two copies',
+        },
+        { value: '43 to 52 s', label: 'until a copy that hangs was replaced, our weakest result' },
+      ],
+      picture: {
+        name: 'reliability',
+        width: 908,
+        height: 298,
+        mobileWidth: 388,
+        mobileHeight: 568,
+        alt: 'The health card of an app in the Gregale console: healthy, a release is serving, 2 of 2 copies are ready and 0 of 1,240 requests failed.',
+        caption: 'The health of one app in the console, with example data. This card is in beta.',
+      },
+      planNote:
+        'For customers who pay you, keep two copies running. That needs Pro or Scale. Two copies with 512 MB use about 731 of the 1,000 GB-RAM-hours that Pro includes each month.',
+    },
     codeTitle: 'The settings that matter most',
     codeLanguage: 'yaml',
     codeSnippet: `# gregale.yaml
@@ -301,27 +325,36 @@ hosting:
 
 lifecycle:
   restart_policy: on-failure
-  stop_grace_period_s: 15 # time to finish open requests before a stop`,
+  stop_grace_period_s: 15 # time to finish open requests before a stop
+
+# Then keep two copies running:
+#   gregale app scale shop --min 2 --max-concurrency 3`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We sent 4 to 5 requests a second to a small Node.js app, from outside. First we killed its process. Then we deployed a version that could not start.',
+        'We sent about 4 requests a second to a small Node.js app from outside. This is what the command line said about the version that could not start.',
       language: 'text',
-      output: `your app crashed before it became ready
-  last output from your app:
-    missing setting: refusing to start
-  Serving now: v1 (100% traffic)`,
+      output: `last output from your app:
+  missing setting: refusing to start
+Failed stage: snapshot prepare
+Serving now: v1 (100% traffic)`,
       results: [
-        { label: 'Process killed: requests that failed', value: '4 of 180' },
-        { label: 'Process killed: next good answer', value: 'About 1 second later' },
-        { label: 'Release that cannot start: requests that failed', value: '0 of 225' },
-        { label: 'Release that cannot start: refused after', value: '30 seconds' },
-        { label: 'API and routing, uptime over the last 30 days', value: '100%' },
-        { label: 'Building and deploying, uptime over the last 30 days', value: '99.55%' },
+        { label: 'Process killed 4 times, one copy: failed requests', value: '14 of 151' },
+        { label: 'Process killed 4 times, two copies: failed requests', value: '9 of 152' },
+        { label: 'Longest wait for the next good answer after a kill', value: '1.9 seconds' },
+        { label: 'Release that cannot start: failed requests', value: '0 of 152' },
+        { label: 'Normal release: failed requests', value: '0 of 164' },
+        { label: 'One of two copies hangs: replaced after', value: '43 to 52 seconds' },
+        { label: 'All five parts on our status page, last 30 days', value: '100% uptime' },
       ],
-      note: 'The output is shortened. The two uptime numbers are from our public status page. The app ran as a single copy, which is the hardest case: with two copies, the second one answers while the first restarts.',
+      note: 'The output is shortened. Until the hanging copy was replaced, it kept getting about half of the requests, and those failed. We tried it twice. The second time Gregale also took the release back to the version before.',
     },
     highlights: [
+      {
+        title: 'A release is broken',
+        detail:
+          'A version that does not start never gets a visitor. One that starts but returns more errors gets 1% of requests first, and then goes back by itself.',
+      },
       {
         title: 'Your process crashes',
         detail:
@@ -330,12 +363,7 @@ lifecycle:
       {
         title: 'Your app hangs',
         detail:
-          'Every 5 seconds Gregale checks that the app still answers. After 3 misses in a row the copy is replaced with a fresh one.',
-      },
-      {
-        title: 'A release is broken',
-        detail:
-          'A version that does not start never gets a visitor. One that starts but returns more errors gets 1% of requests first, and then goes back by itself.',
+          'Gregale checks every few seconds that each copy still answers, and replaces one that does not. Count on up to a minute for that.',
       },
       {
         title: 'Another customer has a bad day',
@@ -345,7 +373,7 @@ lifecycle:
       {
         title: 'We have a bad day',
         detail:
-          'The status page is public. It shows five parts of the platform, 30 days of history and three targets, and it shows the days we missed one. Your own monitoring can read it without a key.',
+          'The status page is public. It shows five parts of the platform, 30 days of history and three targets, and it shows the ones we miss. Your own monitoring can read it without a key.',
       },
       {
         title: 'Somebody deletes the wrong thing',
@@ -353,30 +381,13 @@ lifecycle:
           'Apps and databases can be brought back for 7 days, and a database can go back to any second in that time.',
       },
     ],
-    comparison: [
-      {
-        capability: 'A crashed process',
-        typicalPaas: 'Restarted, often with a wait that grows',
-        gregale: 'Answering again about a second later in our run',
-      },
-      {
-        capability: 'A new version with errors',
-        typicalPaas: 'All visitors get it at once, and you roll back by hand',
-        gregale: '1% of requests first, and it goes back by itself',
-      },
-      {
-        capability: 'Status page',
-        typicalPaas: 'A list of incidents somebody wrote',
-        gregale: 'Measured numbers with targets, and an API to read them',
-      },
-    ],
     limits: [
       'Apps run in one region today: Beauharnois in Quebec, Canada, on dedicated servers at OVHcloud. If that site has an outage, your app is down until it is over.',
       'There is no contract with an uptime number yet. We are working on one and have no date for it.',
+      'A second copy helps less than it should. After a crash the broken copy still gets requests for about a second, and after a hang for up to a minute.',
       'Each managed database runs without a standby server. If its zone has an outage, it is unavailable until the zone recovers.',
       'We did not test the loss of a whole server for this page, so we give no time for it.',
-      'We miss targets too. When we checked the status page on December 25, 2026, starting a sleeping app took longer than the target shown there, and the page said so.',
-      'One copy of an app means a short gap when it crashes. Keep two or more copies running on Pro or Scale if a second matters.',
+      'We miss targets too. On January 1, 2027 our status page showed that starting a sleeping app took 1,275 ms at p95, longer than the target shown there. And 97.6% of builds succeeded, with a target of 99%.',
     ],
     elsewhere: [
       'Pick Fly.io when your app must run in several regions at the same time. Its Enterprise plan has a 99.9% uptime commitment.',
@@ -403,7 +414,7 @@ lifecycle:
           'Not yet. We are working on it and have no date. Until then the public status page shows what we measure, including the misses.',
       },
       {
-        question: 'Will you tell me when you have an outage?',
+        question: 'Will you tell us when you have an outage?',
         answer:
           'The status page shows it, with updates. It does not send email. Point your own monitoring at the public status API to get a message.',
       },

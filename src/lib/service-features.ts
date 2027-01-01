@@ -19,15 +19,34 @@ export const SERVICE_FEATURES: readonly Feature[] = [
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Deployments',
-    headline: 'Push to GitHub, and the new version is live a few minutes later',
+    headline: 'Deployments: push to GitHub, and 47 seconds later the first visitor has it',
     summary:
-      'Connect a repository and every push goes live by itself, or deploy a folder with one command. A push that does not build never reaches your visitors.',
+      'Connect a repository and every push goes live in steps, or deploy a folder with one command. A push that does not build never reaches your customers.',
     problem:
       'The first deploy script is ten lines long. A year later it is two hundred, it lives in three repositories, and one person knows why the sleep 30 is there. When that person is on holiday, releases wait.',
     overview:
-      'Gregale reads the project, finds the language and the start command, builds it, checks that it answers and moves visitors over. You can start with a folder on your laptop today and connect the repository when the team grows.',
+      'Gregale reads the project, finds the language and the start command, builds it, checks that it answers and moves visitors over in steps. Anyone on the team can release with a push, and the same command works on a laptop and in CI.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '47 s', label: 'from a push to the first visitor on the new version' },
+        { value: '11 s', label: 'until a push that cannot be built was reported as failed' },
+        { value: '0 of 1,395', label: 'requests failed during both pushes' },
+      ],
+      picture: {
+        name: 'deployments',
+        width: 932,
+        height: 336,
+        mobileWidth: 412,
+        mobileHeight: 336,
+        alt: 'The activity of an app in the Gregale console: deployments that were requested, completed and failed, each with its time and the words by GitHub Actions.',
+        caption:
+          'The activity of one app in the console, with example data. Each deploy shows who asked for it.',
+      },
+      planNote:
+        'Deploys work the same on every plan. Pro has room for 25 apps and Scale for 100, and both take uploads up to 250 MB.',
+    },
     codeTitle: 'From a folder first, from GitHub later',
     codeLanguage: 'bash',
     codeSnippet: `# Today: deploy the folder you are in
@@ -40,17 +59,17 @@ gregale github link shop --repo octo/shop --branch main
 git push
 gregale release follow --app shop --verify`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
-        'We deployed a small Express shop from a folder, then connected it to a GitHub repository and pushed two commits. The second one asked for a package version that does not exist. A script called the live address three times a second during both pushes.',
+        'We deployed a small Node.js shop from a folder, then connected it to a GitHub repository and pushed two commits. The second one asked for a package version that does not exist. A script called the live address about four times a second during both pushes.',
       results: [
-        { label: 'Folder to a checked, live address', value: '82 seconds' },
-        { label: 'Push to the first visitor on the new version', value: '1 minute 58 seconds' },
-        { label: 'Push to every visitor on the new version', value: '5 minutes 43 seconds' },
-        { label: 'Broken push reported as failed', value: 'After 12 seconds' },
-        { label: 'Requests that failed during both pushes', value: '0 of 1,385' },
+        { label: 'Folder to a live address', value: '41 seconds' },
+        { label: 'Push to the first visitor on the new version', value: '47 seconds' },
+        { label: 'Push to every visitor on the new version', value: '5 minutes 11 seconds' },
+        { label: 'Push that cannot be built, reported as failed', value: '11 seconds' },
+        { label: 'Requests that failed during both pushes', value: '0 of 1,395' },
       ],
-      note: 'Visitors moved over in steps, which is the default. That is why the last one arrived almost four minutes after the first.',
+      note: 'Visitors moved over in steps, which is the default. That is why the last one arrived more than four minutes after the first.',
     },
     highlights: [
       {
@@ -59,14 +78,14 @@ gregale release follow --app shop --verify`,
           'Node.js, Python, Go and other common projects are recognized from their own files. If there is a Dockerfile, Gregale uses it.',
       },
       {
-        title: 'Your visitors never meet a failed build',
+        title: 'Your customers never meet a failed build',
         detail:
           'The version that is live keeps answering until the new one is built and has passed its check. If that never happens, nothing changes for them.',
       },
       {
         title: 'A preview for each pull request',
         detail:
-          'With the repository connected, eligible pull requests get their own running copy and link, so the reviewer can click instead of imagine.',
+          'With the repository connected, eligible pull requests get their own running copy and a link for the reviewer.',
       },
       {
         title: 'No key in your repository settings',
@@ -77,23 +96,6 @@ gregale release follow --app shop --verify`,
         title: 'The same command in CI',
         detail:
           'What you run on your laptop also runs in any pipeline, waits for the result and fails the job when the release fails.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'First deploy',
-        typicalPaas: 'Connect a repository before you can try anything',
-        gregale: 'One command in the folder you already have',
-      },
-      {
-        capability: 'A commit that does not build',
-        typicalPaas: 'You find out in the build log',
-        gregale: 'Reported as failed, and the live version keeps answering',
-      },
-      {
-        capability: 'The moment of the switch',
-        typicalPaas: 'All visitors at once',
-        gregale: 'In steps, while errors are compared with the old version',
       },
     ],
     limits: [
@@ -120,17 +122,17 @@ gregale release follow --app shop --verify`,
     ],
     faq: [
       {
-        question: 'Do I need a Dockerfile?',
+        question: 'Do we need a Dockerfile?',
         answer:
           'No. Our test shop had a package.json and one JavaScript file. Add a Dockerfile when you need system packages or a build of your own, and Gregale will use it.',
       },
       {
-        question: 'Can it wait for my tests?',
+        question: 'Can it wait for our tests?',
         answer:
           'Yes. Turn on deploys after CI, and a push goes live only when the GitHub checks you named have passed.',
       },
       {
-        question: 'What happens if I push twice in a row?',
+        question: 'What happens if two of us push in a row?',
         answer:
           'Each push becomes its own release with its own number and log. You can see which commit is live, and go back to an earlier one with one command.',
       },
@@ -760,15 +762,34 @@ gregale release traffic rollback --app shop`,
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale; short-lived copies on Free',
     title: 'Environments',
-    headline: 'A staging copy that starts as a copy of production',
+    headline: 'Environments: a staging copy of production in about a second',
     summary:
-      'Make staging from production with one command. It has its own address, settings and releases, and it sleeps when nobody is testing.',
+      'Make staging from production with one command. Your team tests there with its own address, settings and releases, and production stays as it is.',
     problem:
-      'Staging was set up two years ago and nobody has touched it since. It has the old Node version, half of the variables and test data from a person who left. So the team tests in production and calls it careful.',
+      'Staging was set up two years ago by somebody who has left. It has the old Node version, half of the variables and test data nobody remembers. So your team tests in production and calls it careful.',
     overview:
       'An environment is a second set of your services with its own web addresses. It starts with the settings production has today, and after that the two are separate. For a quick experiment, make a copy that removes itself.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
+    lead: {
+      facts: [
+        { value: '0.9 s', label: 'to make staging from production, with its five settings' },
+        { value: '31 s', label: 'to release a new version only to staging' },
+        { value: '0 of 76', label: 'requests to production failed or saw the new version' },
+      ],
+      picture: {
+        name: 'environments',
+        width: 932,
+        height: 282,
+        mobileWidth: 412,
+        mobileHeight: 382,
+        alt: 'Staging compared with production in the Gregale console: one project setting differs, api-gateway runs a different release, and everything else is the same.',
+        caption:
+          'The console lists what differs between staging and production, here with example data.',
+      },
+      planNote:
+        'A staging that stays comes with each paid plan. A service that runs in production and in staging counts as one app, and staging sleeps when nobody tests.',
+    },
     codeTitle: 'Staging that lasts, and a copy that does not',
     codeLanguage: 'bash',
     codeSnippet: `# Staging, with the settings production has now
@@ -778,20 +799,26 @@ gregale environment create shop staging --from production
 gregale environment env set shop staging MAIL_MODE=log-only --plain
 gregale deploy --project --env staging
 
+# What is different now?
+gregale environment diff shop --from staging --to production
+
 # A copy for one experiment. It removes itself after an hour
 gregale environment branch shop try-it --from staging --ttl 1h`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
-        'We made staging from a running project, changed two settings there and released a new version only to staging. Then we asked both addresses what they were running, and made a short-lived copy of staging.',
+        'We made staging from a running project with two services and five settings, changed one setting there and released a new version only to staging. Production kept getting requests the whole time. Then we compared the two and made a short-lived copy of staging.',
       results: [
-        { label: 'Making staging from production', value: 'About 1 second' },
-        { label: 'First release to staging', value: '52 seconds' },
-        { label: 'Staging afterwards', value: 'New version, its own settings' },
-        { label: 'Production afterwards', value: 'Old version, unchanged' },
-        { label: 'First answer from the short-lived copy', value: '1.3 seconds after the command' },
+        { label: 'Making staging from production', value: '0.9 seconds' },
+        { label: 'New version, released only to staging', value: '31 seconds' },
+        { label: 'Production requests that failed or saw that version', value: '0 of 76' },
+        {
+          label: 'What the comparison listed',
+          value: 'The one setting we changed and the two new releases',
+        },
+        { label: 'Short-lived copy of staging', value: '1.9 seconds' },
       ],
-      note: 'The copy was that quick because it reuses the build that staging already had.',
+      note: 'The copy was that quick because it reuses the build that staging already had. Its first answer took 0.6 seconds.',
     },
     highlights: [
       {
@@ -805,6 +832,11 @@ gregale environment branch shop try-it --from staging --ttl 1h`,
           'A variable you change in staging does not reach production, and the other way round. The same is true for releases.',
       },
       {
+        title: 'You see what differs',
+        detail:
+          'One command compares two environments and lists what is different, before that difference becomes a bug.',
+      },
+      {
         title: 'Copies that clean up after themselves',
         detail:
           'Give an experiment its own copy with an end time, from one hour to 30 days. When the time is over, Gregale removes it.',
@@ -814,31 +846,10 @@ gregale environment branch shop try-it --from staging --ttl 1h`,
         detail:
           'Nobody tests at three in the morning. The services stop when they are quiet and start at the next click.',
       },
-      {
-        title: 'You see what differs',
-        detail:
-          'One command compares two environments and lists what is different, before that difference becomes a bug.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Setting up staging',
-        typicalPaas: 'Create each service again and copy the variables by hand',
-        gregale: 'One command that copies the project',
-      },
-      {
-        capability: 'A place for one experiment',
-        typicalPaas: 'Shared staging, and a message in the chat',
-        gregale: 'Your own copy that ends by itself',
-      },
-      {
-        capability: 'Staging at night',
-        typicalPaas: 'Runs, or needs a script that stops it',
-        gregale: 'Sleeps until somebody opens it',
-      },
     ],
     limits: [
       'Environments are in beta. The Free plan has one short-lived copy at a time, for at most 24 hours, and no lasting staging.',
+      'On Hobby only one other environment of a service can run at the same time as production. Pro and Scale have room for several.',
       'Secrets are copied from production. Replace the payment key and the mail key before you test, or your test will send real emails.',
       'Schedules, alerts and custom domains are not copied. Staging gets its own addresses.',
       'A copy of a database counts toward the number of databases in your plan. Hobby includes one, so staging cannot have its own there.',
@@ -848,15 +859,16 @@ gregale environment branch shop try-it --from staging --ttl 1h`,
       'Use a separate account when testers must not be able to see anything about production.',
     ],
     docSlugs: [
+      { slug: 'project-environments', label: 'Named environments' },
       { slug: 'environment-branches', label: 'Short-lived copies' },
-      { slug: 'multi-service', label: 'Projects and named environments' },
+      { slug: 'multi-service', label: 'Projects with several services' },
       { slug: 'env', label: 'Variables for each environment' },
       { slug: 'preview-environments', label: 'Pull request previews' },
     ],
     articleSlugs: ['staging-shutdown-schedule-vs-auto-sleep', 'preview-environments'],
     faq: [
       {
-        question: 'Do staging services count toward my number of apps?',
+        question: 'Do staging services count toward our number of apps?',
         answer:
           'A service that exists in production and staging is one app with two environments. A service that exists only in staging takes a place of its own.',
       },
