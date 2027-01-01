@@ -8,6 +8,8 @@ import { freeApiExamples } from '@/lib/compute-estimates';
 import { FREE_PLAN, PLAN_CATALOG, formatPlanPrice } from '@/lib/plan-catalog';
 import {
   PLAN_MEMBERS,
+  allDayDatabasePlan,
+  databaseHoursPerDay,
   memoryLabel,
   teamCostExamples,
   teamPlan,
@@ -33,6 +35,8 @@ export const Route = createFileRoute('/pricing')({
 });
 
 const PRO = teamPlan(PLAN_CATALOG);
+const HOBBY = PLAN_CATALOG.plans.find((plan) => plan.monthly > 0)!;
+const ALL_DAY = allDayDatabasePlan(PLAN_CATALOG);
 
 /** What typical team setups cost on each paid plan when they never pause. */
 function PlanFit() {
@@ -64,6 +68,20 @@ function PlanFit() {
             Limits can decide too. {PRO.name} is the first plan with {memoryLabel(PRO.ramMb)} of
             memory per app, more than one Postgres database and requests that run up to{' '}
             {PRO.maxRequestTimeout.replace('m', ' minutes')}.
+          </p>
+          <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            So can your database. It sleeps when nothing uses it, and the plan sets how long it can
+            be awake: about {databaseHoursPerDay(HOBBY)} hours a day on {HOBBY.name},{' '}
+            {databaseHoursPerDay(PRO)} on {PRO.name} and all day on {ALL_DAY.name}. If yours is busy
+            day and night, choose {ALL_DAY.name}. See{' '}
+            <Link
+              to="/docs/$slug"
+              params={{ slug: 'postgres-usage-limits' }}
+              className="text-brand underline underline-offset-4"
+            >
+              database limits and overage
+            </Link>
+            .
           </p>
         </div>
         <div>
@@ -110,7 +128,7 @@ function PlanFit() {
           </table>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
             Before tax, one copy of each service, 30 days. It counts the plan and its extra compute
-            only.
+            only. The last row is one database at its smallest size.
             {caps ? ' * Needs a higher spend cap than the plan starts with.' : ''}
           </p>
           <p className="mt-5 text-sm">

@@ -263,8 +263,9 @@ describe('site pages as Markdown', () => {
     const [plans, fit] = page.split('## Which plan fits your team?');
     const rows = plans.split('\n').filter((line) => line.startsWith('| '));
     expect(rows.length).toBe(CATALOG.plans.length + 1);
-    for (const row of rows) expect(row.split('|').length).toBe(15);
+    for (const row of rows) expect(row.split('|').length).toBe(18);
     expect(fit).toContain('| An API and a worker, 512 MB each | $36.56* | $30 | $99 |');
+    expect(fit).toContain('| A busy database, awake all day | too small | too small | $99 |');
     for (const plan of CATALOG.plans) {
       expect(page).toContain(
         `| ${plan.name} | ${formatCatalogPrice(plan.monthly, CATALOG.currency)} |`

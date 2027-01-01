@@ -58,7 +58,7 @@ import {
 import type { Comparison } from './compare.ts';
 import type { FaqEntry } from './faq.ts';
 import { formatCatalogPrice, type CatalogPlan } from './plan-catalog-parser.ts';
-import { PLAN_MEMBERS, teamCostExamples } from './plan-fit.ts';
+import { PLAN_MEMBERS, databaseHoursPerDay, teamCostExamples } from './plan-fit.ts';
 import { ABOUT_DESCRIPTION, ABOUT_TITLE, FOUNDERS, founderPath } from './founders.ts';
 import {
   PLATFORM_AVAILABILITY,
@@ -403,8 +403,8 @@ export function pricingPage(
   const model = freeApiExamples(catalog.plans[0]);
   const examples = teamCostExamples(catalog);
   const table = [
-    '| Plan | Monthly | Team members | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | App egress / month | App layer | Idle timeout | Max request timeout |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    '| Plan | Monthly | Team members | Deployed apps | PR preview environments | Developer apps | Concurrent instances | RAM / app | Included GB-RAM-hours | Postgres databases | Database awake / day | Postgres storage | App egress / month | App layer | Idle timeout | Max request timeout |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...catalog.plans.map((plan) =>
       [
         '',
@@ -417,6 +417,9 @@ export function pricingPage(
         plan.concurrentInstances,
         `${plan.ramMb} MB`,
         plan.includedGbHours,
+        plan.postgres?.databases ?? 0,
+        `${databaseHoursPerDay(plan)} hours`,
+        `${plan.postgres?.storageGib ?? 0} GiB`,
         `${plan.appEgressGib.toLocaleString('en-US')} GiB`,
         `${plan.appLayerMb} MB`,
         plan.idleTimeout,
@@ -443,13 +446,13 @@ export function pricingPage(
           `| ${row.name}, ${row.size} | ${row.costs
             .map((entry) =>
               entry.cost === null
-                ? 'too little memory'
+                ? 'too small'
                 : price(entry.cost) + (entry.aboveStartingCap ? '*' : '')
             )
             .join(' | ')} |`
       ),
     ].join('\n'),
-    'Monthly cost before tax: the plan and its extra compute, for 30 days. Paused time is not billed, so quieter services cost less. * Needs a higher spend cap than the plan starts with.',
+    'Monthly cost before tax: the plan and its extra compute, for 30 days. Paused time is not billed, so quieter services cost less. Database hours are for one database at its smallest size, and several databases share them. * Needs a higher spend cap than the plan starts with.',
     '## Will my API fit on Free?',
     `${model.formula}. A ${model.configuredMb} MB app includes ${model.overheadMb} MB of additional overhead for billing, giving ${model.meteredMb} MB. Free stops at ${model.includedGbRamHours} GB-RAM-hours with no overage charge.`,
     `${model.assumptions} The FastAPI study measured ${model.billedSecondsPerRequest} billed seconds per isolated request, including the delay before pausing. The following estimates use ${model.days} days.`,

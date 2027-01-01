@@ -67,6 +67,7 @@ describe('pricing', () => {
       'RAM / app',
       'Included GB-RAM-hours',
       'Postgres databases',
+      'Database awake / day',
       'Postgres storage',
       'App layer',
       'Idle timeout',
@@ -76,12 +77,40 @@ describe('pricing', () => {
       {
         name: 'Hobby',
         price: '$10',
-        limits: ['10', '5', '2', '2', '2', '512 MB', '200', '1', '1 GiB', '512 MB', '1m', '1m'],
+        limits: [
+          '10',
+          '5',
+          '2',
+          '2',
+          '2',
+          '512 MB',
+          '200',
+          '1',
+          '3 hours',
+          '1 GiB',
+          '512 MB',
+          '1m',
+          '1m',
+        ],
       },
       {
         name: 'Pro',
         price: '$30',
-        limits: ['50', '25', '5', '5', '5', '1024 MB', '1000', '3', '5 GiB', '1024 MB', '5m', '5m'],
+        limits: [
+          '50',
+          '25',
+          '5',
+          '5',
+          '5',
+          '1024 MB',
+          '1000',
+          '3',
+          '10 hours',
+          '5 GiB',
+          '1024 MB',
+          '5m',
+          '5m',
+        ],
       },
       {
         name: 'Scale',
@@ -95,6 +124,7 @@ describe('pricing', () => {
           '2048 MB',
           '3000',
           '10',
+          '24 hours',
           '20 GiB',
           '2048 MB',
           '10m',
@@ -118,6 +148,7 @@ describe('pricing', () => {
       });
     });
     expect(pricing).toHaveTextContent('$0.05 per GB-RAM-hour');
+    expect(pricing).toHaveTextContent('Database hours are for one small database.');
     expect(pricing).not.toHaveTextContent(/1M invocations|€|US\$|Enterprise/);
   });
 });
