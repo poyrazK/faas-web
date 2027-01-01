@@ -17,7 +17,7 @@ export const CUSTOMER_SOLUTIONS: readonly Solution[] = [
     problemStatement:
       'Your first ten customers share one app and nobody notices. Then the eleventh connects a script that calls your API two hundred times a second, and the other ten write to you. In the same week a big prospect asks for their own domain, a list of who changed what, and a promise that Friday’s release will not hit them.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: 'One customer’s import job makes the app slow for everyone.',
@@ -69,6 +69,30 @@ gregale domain create --app my-saas --domain app.acme.com`,
         { label: 'Globex: average time, measured from Turkey', value: '0.49 seconds, as before' },
         { label: 'Lines of code changed in the app', value: 'None' },
       ],
+    },
+    cost: {
+      heading: 'What a B2B SaaS costs to run',
+      plan: 'Pro',
+      intro:
+        'There is no fee for each customer, domain or colleague. Your app and its database decide the plan, above all how many hours of the day your customers keep the database awake.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds:
+            'One database, awake about 3 hours a day. A limit rule counts up to 1,000 of your customers one by one.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '3 databases that share enough time for one of them to be awake about 10 hours a day, which covers office hours. A limit rule counts up to 5,000 customers. Wildcard domains such as *.your-app.com start here.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '10 databases, with enough time for one of them to be awake all day. A limit rule counts up to 10,000 customers.',
+        },
+      ],
+      note: 'Take an API and a worker with 512 MB each that never sleep, and a small database. The two services use 731 of the 1,000 GB-RAM-hours on Pro, so the month costs $30 while the database rests at night. When customers in other time zones keep it awake day and night, take Scale.',
     },
     articleSlugs: [
       'custom-domains-for-saas-customers',
@@ -438,7 +462,7 @@ gregale domain create --app shop --domain shop.example.com`,
     problemStatement:
       'The app looks finished. Twenty people use it and they like it. Then a friend who works in security opens the browser tools, changes a number in the address and reads somebody else’s booking. In 2026 the security company UpGuard found 16,326 databases of web apps that strangers could read, and more than half of them held personal information.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before:
@@ -500,6 +524,29 @@ gregale github link bookings --repo you/bookings`,
       ],
       note: 'These checks live in the code of the app and in its database. Gregale does not add them for you. The list is short, so ask your AI to run the same five tests on your app before you invite anybody. The number of open databases is from UpGuard’s study of Supabase apps, on upguard.com under Labs.',
     },
+    cost: {
+      heading: 'What it costs when customers arrive',
+      plan: 'Pro',
+      intro:
+        'The database decides the plan. It sleeps when nobody uses the app, and every paid plan includes a number of hours in which it is awake. You can try the server on Free, but a database from us starts on Hobby.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds: 'One database, awake about 3 hours a day. That fits a test with your first users.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '3 databases that share enough time for one of them to be awake about 10 hours a day. That fits an app that people use at work.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '10 databases, with enough time for one of them to be awake all day. That fits an app that people open at any hour.',
+        },
+      ],
+      note: 'If you keep your database at Supabase, you pay them for it, and the hours above do not matter. Their client library uses HTTPS, which works here on every plan. A direct PostgreSQL connection on port 5432 needs Pro or Scale.',
+    },
     articleSlugs: [
       'deploy-vibe-coded-app-to-production',
       'claude-code-deploy-production-safely',
@@ -546,7 +593,7 @@ gregale github link bookings --repo you/bookings`,
     problemStatement:
       'The deal is almost done. Then their IT department sends a spreadsheet with eighty questions, and the call is on Thursday. You know your own code. You do not know which TLS versions your host accepts, if another company’s app can reach yours, or who at the host could look into your database.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: '“How is our data separated from other companies?”',
@@ -607,6 +654,25 @@ gregale account dpa`,
         },
       ],
     },
+    cost: {
+      heading: 'Which answers depend on the plan',
+      plan: 'Pro',
+      intro:
+        'Most answers on this page are the same on every plan: a virtual machine for each copy of your app, encrypted connections, the record of changes for 90 days and the agreement about personal data. Roles need an organization, which starts on Hobby. Two answers get better with the plan.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds: 'Logs of your app go back 7 days. The web application firewall is not included.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            'Logs go back 30 days. The web application firewall starts here. It checks requests against the OWASP Core Rule Set and can block the ones that look like an attack.',
+        },
+        { plan: 'Scale', holds: 'Logs go back 90 days. The firewall is included too.' },
+      ],
+      note: 'Some customers ask for a year of logs, and no plan keeps them that long. Send a copy to a store of your own with log forwarding. It is in beta and starts on Hobby.',
+    },
     articleSlugs: [
       'block-insecure-deploys-security-policy',
       'password-protect-app-basic-auth-ip-allowlist',
@@ -661,7 +727,7 @@ gregale account dpa`,
     problemStatement:
       'The bot books meeting rooms. It gets forty messages a day and has run day and night for a year to catch them. When you moved it to a place where it can sleep, it woke too slowly, and Slack showed “the app did not respond” to the whole team.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before:
@@ -721,6 +787,30 @@ export function fromSlack(headers, body) {
       ],
       note: 'We made and signed the messages ourselves with test keys, in the format each platform documents. They did not come from Slack, Discord, Telegram or WhatsApp.',
     },
+    cost: {
+      heading: 'What a bot costs your team',
+      plan: 'Hobby',
+      intro:
+        'A bot that sleeps uses so little that Hobby is enough for the first bots of a team. It is also the first plan where the bot can hand slow work to the background, which is in beta. Take Pro when one answer needs more than a minute.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds:
+            '5 apps with up to 512 MB each. Work in the background may take 1 minute and is tried 3 times.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '25 apps with up to 1 GB each. Work in the background may take 5 minutes and is tried 10 times.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '100 apps with up to 2 GB each. Work in the background may take 15 minutes and is tried 25 times.',
+        },
+      ],
+      note: 'Take the bot with forty messages a day, and say that each one keeps it awake for a full minute. That is 20 hours in a month. With 256 MB it uses about 5 of the 200 GB-RAM-hours that Hobby includes.',
+    },
     articleSlugs: [
       'slack-bolt-http-mode-scale-to-zero',
       'discord-bot-interactions-endpoint-serverless',
@@ -739,7 +829,7 @@ export function fromSlack(headers, body) {
       {
         question: 'Does this work for every Discord bot?',
         answer:
-          'For bots with slash commands and buttons, yes. A bot that reads every message in a channel, or that plays music, needs a connection that stays open all the time. It can run here too, with a setting that keeps one copy awake, and then it uses hours all day.',
+          'For bots with slash commands and buttons, yes. A bot that reads every message in a channel, or that plays music, needs a connection that stays open all the time. It can run here too, with a setting that keeps one copy awake. With 256 MB it then uses about 186 GB-RAM-hours in a month of 30 days, and Hobby includes 200.',
       },
       {
         question: 'What about Slack’s socket mode?',
@@ -872,7 +962,7 @@ gregale billing spend-cap 5000`,
     problemStatement:
       'A merchant has a sale, and your app gets four hundred orders in a minute. Shopify waits five seconds for each answer. Your code is still talking to the warehouse, so Shopify counts a failure and sends the order again. After eight failed tries in four hours it removes the subscription. The orders stop, and the first to notice is the merchant.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: 'The work takes longer than the five seconds that Shopify waits.',
@@ -930,6 +1020,30 @@ gregale dlq list shopify-orders`,
         { label: 'The four orders after the repair', value: 'All handled about 3 seconds later' },
       ],
       note: 'The orders came from our own script and not from a real store. The signature was made the way Shopify describes it.',
+    },
+    cost: {
+      heading: 'What a Shopify app costs to run',
+      plan: 'Pro',
+      intro:
+        'Webhooks that wait for your code are in beta and start on Hobby. You pay for the time your code works, and there is no fee for each merchant or order.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds:
+            '1,200 webhooks a minute, each tried 3 times. 10,000 can wait in line. One database, awake about 3 hours a day.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '3,000 webhooks a minute, each tried 10 times. 100,000 can wait in line. 3 databases that share enough time for one of them to be awake about 10 hours a day.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '6,000 webhooks a minute, each tried 25 times. A million can wait in line. 10 databases, with enough time for one of them to be awake all day.',
+        },
+      ],
+      note: 'A sale with four hundred orders a minute fits every one of these plans. The database is what makes you move up. It sleeps after two quiet minutes, so a single order every two minutes keeps it awake all day, and that needs Scale.',
     },
     articleSlugs: [
       'what-is-a-webhook',

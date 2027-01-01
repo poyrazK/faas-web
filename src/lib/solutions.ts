@@ -1,6 +1,7 @@
 import type { Article } from './articles.ts';
 import type { FaqEntry } from './faq.ts';
 import { productionRunMarkdown, type ProductionRun } from './production-run.ts';
+import { solutionCostMarkdown, type CostCatalog, type SolutionCost } from './solution-cost.ts';
 
 /**
  * Problem-first solution hub pages (`/solutions` and `/solutions/<slug>`).
@@ -38,6 +39,8 @@ export interface Solution {
   painPoints: readonly SolutionPainPoint[];
   example?: SolutionExample;
   proof?: ProductionRun;
+  /** The plan a team needs for this, and what it costs. */
+  cost?: SolutionCost;
   articleSlugs: readonly string[];
   docSlugs: readonly SolutionDocLink[];
   researchSlugs?: readonly string[];
@@ -94,7 +97,7 @@ gregale ps my-api              # running, frozen, or no instances
 gregale app costs my-api       # what it has used this month
 
 gregale app my-api --idle 60   # save it to disk after a quiet minute
-gregale app my-api --min 1     # never sleep (Pro and Scale)`,
+gregale app my-api --min 1     # never sleep (Hobby and up)`,
     },
     proof: {
       ranOn: '2026-12-26',
@@ -167,7 +170,7 @@ gregale app my-api --min 1     # never sleep (Pro and Scale)`,
     problemStatement:
       'Tests pass, the health check is green, and the checkout page is broken. When a deploy moves every visitor at once, a mistake like that is an incident. When it moves one visitor in a hundred, it is a line in a log.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: 'A deploy sends every visitor to the new version at once.',
@@ -208,6 +211,22 @@ gregale app my-api --min 1     # never sleep (Pro and Scale)`,
         { label: 'The same default in a December 17 test', value: '35 seconds' },
         { label: 'Rolling back by hand later that day', value: '16.5 seconds' },
       ],
+    },
+    cost: {
+      heading: 'What safe releases cost a team',
+      plan: 'Pro',
+      intro:
+        'Gradual releases and rollback are on every plan at no extra charge. The plan decides how many pull requests you can try before a release, and how far back you can read when something went wrong.',
+      plans: [
+        { plan: 'Hobby', holds: '2 pull request previews at a time. Logs go back 7 days.' },
+        {
+          plan: 'Pro',
+          holds:
+            '5 pull request previews at a time. Logs go back 30 days. Mirroring, which copies real requests to the new version and compares the answers, is in preview and starts here.',
+        },
+        { plan: 'Scale', holds: '20 pull request previews at a time. Logs go back 90 days.' },
+      ],
+      note: 'The release itself uses little. Both versions run while it moves from 1% to 100%, and you pay for both. For an app with 256 MB and few visitors that is about 0.09 GB-RAM-hours. A hundred such releases in a month use 9 of the 1,000 that Pro includes.',
     },
     articleSlugs: [
       'canary-deploys',
@@ -256,7 +275,7 @@ gregale app my-api --min 1     # never sleep (Pro and Scale)`,
     problemStatement:
       'A rule in AGENTS.md is a request, not a limit. An agent that is trying to get past a failing task can still delete a database or change a production variable, and it does so with the same key you would use.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: 'The agent works with your own login, so it can do everything you can.',
@@ -297,6 +316,30 @@ Undid 1 change(s); 0 failed.`,
         { label: 'Create an app outside its project', value: 'Refused' },
       ],
       note: 'In a second test, undoing a deploy an agent had made took about a second.',
+    },
+    cost: {
+      heading: 'What a team pays to let agents deploy',
+      plan: 'Pro',
+      intro:
+        'Approvals, undo and the record of changes are on every plan, with no charge for each agent. The plan decides how many keys and previews your agents can use, and how much one agent may add to the bill before it has to ask.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds:
+            '10 API keys and 2 pull request previews at a time. An agent may add $5 a month of capacity that always runs. After that it asks a person.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '50 API keys and 5 pull request previews at a time. An agent may add $25 a month before it asks.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '200 API keys and 20 pull request previews at a time. An agent may add $75 a month before it asks.',
+        },
+      ],
+      note: 'You can set another amount for each agent. Compute that grows with your visitors is held by the spend cap of the account. On Pro that cap starts at $50 above the price, so plan and compute stop at $80 in a month until a person raises it.',
     },
     articleSlugs: [
       'best-cloud-for-ai-coding-agents',
@@ -602,7 +645,7 @@ Order 1: Coffee beans, $18.50`,
     problemStatement:
       'The second service is where the infrastructure work starts. Now two deploys have to stay in step. An address has to be copied into a variable. The billing endpoint must answer your API and nobody else. None of that is the feature you split the code for.',
     publishedOn: '2026-11-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-01',
     painPoints: [
       {
         before: 'Every service has its own pipeline and its own settings page.',
@@ -677,6 +720,30 @@ internet -> reports   404`,
       ],
       note: 'The wake times above come from an earlier run on December 17, 2026, three calls each way.',
     },
+    cost: {
+      heading: 'What a few services cost',
+      plan: 'Pro',
+      intro:
+        'Private addresses and the list of allowed callers are on every plan at no extra charge. Each service counts as one app, so the number of services decides the plan. Free holds a single service. Copies for pull requests do not count as apps.',
+      plans: [
+        {
+          plan: 'Hobby',
+          holds:
+            '5 services with up to 512 MB each. 2 pull requests at a time can run their own copy of all of them.',
+        },
+        {
+          plan: 'Pro',
+          holds:
+            '25 services with up to 1 GB each. 5 pull requests at a time can run their own copy.',
+        },
+        {
+          plan: 'Scale',
+          holds:
+            '100 services with up to 2 GB each. 20 pull requests at a time can run their own copy.',
+        },
+      ],
+      note: 'Take three services with 512 MB each that never sleep. They use 1,097 GB-RAM-hours in a month of 30 days. On Pro that comes to $34.84: the price of $30, and 97 hours above the 1,000 that are included. Services that sleep between calls use less.',
+    },
     articleSlugs: [
       'deploy-docker-compose-app-to-production',
       'private-microservice-networking-no-vpc',
@@ -733,7 +800,8 @@ export function findSolution(slug: string): Solution | undefined {
 export function solutionMarkdown(
   solution: Solution,
   articlesBySlug: ReadonlyMap<string, Article>,
-  siteUrl: string
+  siteUrl: string,
+  catalog: CostCatalog
 ): string {
   const base = siteUrl.replace(/\/$/, '');
   const cell = (text: string) => text.replace(/\s+/g, ' ').replaceAll('|', '\\|').trim();
@@ -771,6 +839,7 @@ export function solutionMarkdown(
         ]
       : []),
     ...(solution.proof ? [productionRunMarkdown(solution.proof)] : []),
+    ...(solution.cost ? [solutionCostMarkdown(solution.cost, catalog, base)] : []),
     `## Deep-dive guides\n\n${articles}`,
     `## Documentation\n\n${docs}`,
   ];

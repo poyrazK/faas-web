@@ -109,7 +109,7 @@ new snapshot for the next time.
 - **Values made at the start.** They come back too, because the start isn't repeated. Our
   [checklist](/articles/test-app-survives-sleep-and-wake) shows how to find them.
 - **Work in the background.** An app that is busy doesn't sleep, and you pay for it.
-- **When 173 ms is too long,** keep one copy running on Pro or Scale with
+- **When 173 ms is too long,** keep one copy running on a paid plan with
   `gregale app my-api --min 1`. You pay for the time it runs.
 
 ## Other hosts

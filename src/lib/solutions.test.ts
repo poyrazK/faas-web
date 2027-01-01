@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARTICLES } from './articles';
 import { DOC_ENTRIES } from './docs-manifest';
+import { PLAN_CATALOG } from './plan-catalog';
 import { RESEARCH_PUBLICATIONS } from './research';
 import { SOLUTIONS, solutionMarkdown } from './solutions';
 
@@ -47,7 +48,7 @@ describe('solutions', () => {
 
   it('renders a canonical Markdown page for every solution', () => {
     for (const solution of SOLUTIONS) {
-      const md = solutionMarkdown(solution, articlesBySlug, 'https://gregale.dev');
+      const md = solutionMarkdown(solution, articlesBySlug, 'https://gregale.dev', PLAN_CATALOG);
       expect(md).toContain(`# ${solution.title}`);
       expect(md).toContain('## What breaks vs. how Gregale solves it');
       expect(md).toContain('## Deep-dive guides');
