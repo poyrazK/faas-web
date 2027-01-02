@@ -24,6 +24,7 @@ import {
   scrubProperties,
   scrubUrl,
   track,
+  watchEngagement,
   type TelemetryTransport,
 } from './telemetry';
 
@@ -422,5 +423,47 @@ describe('privacy shaping', () => {
       $el_text: 'Start free',
       $referrer: 'https://news.ycombinator.com/item',
     });
+  });
+});
+
+describe('visitor_engaged', () => {
+  // A real input's `isTrusted` cannot be set from a script, so the test calls
+  // the listener itself.
+  function watch() {
+    const listeners = new Map<string, (event: Event) => void>();
+    const add = vi
+      .spyOn(window, 'addEventListener')
+      .mockImplementation((name, listener) => void listeners.set(name, listener as never));
+    const remove = vi
+      .spyOn(window, 'removeEventListener')
+      .mockImplementation((name) => void listeners.delete(name));
+    watchEngagement();
+    add.mockRestore();
+    return {
+      listeners,
+      input: (type: string, isTrusted = true) =>
+        listeners.get(type)?.({ type, isTrusted } as unknown as Event),
+      done: () => remove.mockRestore(),
+    };
+  }
+
+  it('is sent once per tab, on the first input a person makes', () => {
+    const transport = fakeTransport();
+    attachTransport(transport);
+    const page = watch();
+    page.input('pointerdown', false);
+    expect(transport.capture).not.toHaveBeenCalled();
+    page.input('wheel');
+    page.input('keydown');
+    expect(transport.capture).toHaveBeenCalledExactlyOnceWith(
+      'visitor_engaged',
+      { input: 'wheel' },
+      expect.any(Number)
+    );
+    page.done();
+    expect(page.listeners.size).toBe(0);
+    const next = watch();
+    expect(next.listeners.size).toBe(0);
+    next.done();
   });
 });
