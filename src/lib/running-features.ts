@@ -198,7 +198,12 @@ gregale env version purge STRIPE_KEY --app my-api`,
         { label: 'Requests answered during both changes', value: '172 of 172' },
         { label: 'The slowest of them', value: '0.4 seconds' },
         { label: 'Builds and deploys needed', value: 'None' },
+        {
+          label: 'A wrong value that broke another app, put back by Gregale',
+          value: 'After 12 seconds',
+        },
       ],
+      note: 'For the last row we gave a second app a wrong value after 13 minutes of normal visits. Until the old value was back, 25 requests failed.',
     },
     highlights: [
       {
