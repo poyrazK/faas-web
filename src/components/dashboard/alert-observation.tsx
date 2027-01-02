@@ -13,6 +13,8 @@ const SKIP_LABEL: Record<components['schemas']['AlertObservationSkipCount']['rea
   insufficient_history: 'insufficient baseline history',
   telemetry_missing_or_stale: 'missing or stale request data',
   telemetry_unavailable: 'request data unavailable',
+  minimum_impact_not_reached: 'a change below the minimum impact',
+  zero_baseline: 'a baseline of zero',
 };
 
 export function describeObservationCoverage(coverage: ObservationCoverage | undefined): string {

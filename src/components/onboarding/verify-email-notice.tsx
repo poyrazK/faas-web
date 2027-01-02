@@ -88,7 +88,12 @@ function Unverified({ email }: { email: string }) {
   }, [waiting]);
 
   const resend = useMutation({
-    mutationFn: () => unwrap(api.POST('/v1/auth/verify-email/resend')),
+    mutationFn: async () => {
+      const result = await unwrap(api.POST('/v1/auth/verify-email/resend'));
+      // The HTML answer is for a plain form post; this client always gets JSON.
+      if (typeof result === 'string') throw new Error('Unexpected answer from the API.');
+      return result;
+    },
     onSuccess: ({ status }) => {
       if (status === 'already_verified') {
         void queryClient.invalidateQueries({ queryKey: ['account'], exact: true });

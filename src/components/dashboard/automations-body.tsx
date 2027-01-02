@@ -134,8 +134,8 @@ function AppAutomations({
   const q = useAutomations(account, slug);
   const { toast } = useToast();
   // The stage comes from the capability registry; nothing is claimed until it answers.
-  // Automations is internal, so the registry omits it and no stage label shows.
-  const { capability } = useCapability('automations');
+  // The catalog calls automations stored workflows.
+  const { capability } = useCapability('stored-workflows');
   const maturity =
     capability?.maturity === 'preview' ? 'preview' : capability?.maturity === 'beta' ? 'beta' : '';
   const [reloadKey, setReloadKey] = useState(0);
@@ -144,13 +144,13 @@ function AppAutomations({
   // so leaving does not ask to discard edits to a definition that is gone.
   const [deleted, setDeleted] = useState('');
   const phase = queryPhase({ loading: q.isPending, error: q.error });
-  const rows = (q.data?.automations ?? []).map((automation) => ({
+  const rows = (q.data?.stored_workflows ?? []).map((automation) => ({
     ...automation,
     id: automation.name,
     trigger: automation.published?.trigger?.type ?? automation.draft.trigger?.type ?? 'manual',
     publication: automation.published ? 'published' : 'draft',
   }));
-  const selected = q.data?.automations.find(
+  const selected = q.data?.stored_workflows.find(
     (automation) => automation.name === search.automation && automation.name !== deleted
   );
   const left = useRef('');

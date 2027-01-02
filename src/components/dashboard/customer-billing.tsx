@@ -531,7 +531,7 @@ function TenantStatementDetail({
         <ul className="flex flex-col gap-1 text-xs">
           {statement.lines.map((l, i) => (
             <li key={i} className="flex flex-wrap gap-x-3">
-              <span>{appNames.get(l.app_id) ?? l.app_id}</span>
+              <span>{l.app_id ? (appNames.get(l.app_id) ?? l.app_id) : 'AI usage'}</span>
               <span className="text-muted-foreground">
                 {formatCount(l.billable_units)} ×{' '}
                 {formatMillicents(l.price_millicents_per_unit ?? 0, l.currency)}

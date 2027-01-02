@@ -91,7 +91,7 @@ vi.mock('@/lib/api/automations', () => ({
         runtime_enabled: state.runtime,
         unavailable_reason: state.runtime ? undefined : 'runtime_disabled',
         max_definitions: 10,
-        automations: state.empty
+        stored_workflows: state.empty
           ? []
           : [
               {
@@ -139,10 +139,10 @@ beforeEach(() => {
   state.source = 'dashboard';
 });
 it('reads the automations capability, not the jobs one', () => {
-  // Automations is its own catalog entry (internal), not workflows-and-jobs
+  // Automations is its own catalog entry (stored-workflows), not workflows-and-jobs
   // (faas pkg/productcap/catalog.json).
   render(<AutomationsBody search={{ app: 'alpha', automation: 'orders' }} onSelection={vi.fn()} />);
-  expect(asked.key).toBe('automations');
+  expect(asked.key).toBe('stored-workflows');
 });
 it('keeps authoring discoverable while runtime execution is disabled', () => {
   render(<AutomationsBody search={{ app: 'alpha', automation: 'orders' }} onSelection={vi.fn()} />);

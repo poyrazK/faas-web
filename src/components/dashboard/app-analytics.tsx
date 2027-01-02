@@ -112,7 +112,8 @@ export function AppAnalyticsBody({
         since,
         route: hasRouteFilter ? route : undefined,
         method: hasRouteFilter ? method : undefined,
-        group: groupBy,
+        // The popup lists single status codes, not classes.
+        group: groupBy === 'status_class' ? 'status' : groupBy,
       });
   };
   const chart = CHART_METRICS[metric];

@@ -2075,6 +2075,7 @@ route('POST', '/v1/apps/{slug}/config/rollback', ({ params, body, query }) => {
     restored_revision: n,
     set,
     deleted,
+    secrets_restored: [],
     secrets_not_restored: configHistory.secretsDiffering(
       target.secret_versions,
       before.secret_versions
@@ -3585,6 +3586,7 @@ const ANALYTICS_GROUPS: Record<AnalyticsGroupBy, string[]> = {
   referrer_host: ['acme.example', 'news.example', '(direct)'],
   ua_family: ['Chrome', 'Safari', 'curl', 'Googlebot'],
   status: ['200', '404', '500'],
+  status_class: ['2xx', '4xx', '5xx'],
   consumer_id: [
     '3f6c2a1e-8b4d-4c7a-9e21-5d0f7b3a6c48',
     'a91d4e07-2c5b-4f8e-b3a6-7e14c9d02f5b',
@@ -6125,7 +6127,7 @@ route('DELETE', '/v1/postgres/bindings/{id}', ({ params }) => {
 });
 
 type MockInboundEndpoint = components['schemas']['InboundWebhookEndpointResponse'];
-type MockWebhookBinding = components['schemas']['WebhookAutomationBindingResponse'];
+type MockWebhookBinding = components['schemas']['WebhookWorkflowBindingResponse'];
 const inboundEndpoints = new Map<string, MockInboundEndpoint[]>();
 const webhookBindings = new Map<string, MockWebhookBinding>();
 function inboundEndpoint(slug: string, id: string) {
@@ -6202,13 +6204,13 @@ route('DELETE', '/v1/apps/{slug}/inbound-webhooks/{id}', ({ params }) => {
   webhookBindings.delete(params.id);
   return NO_CONTENT;
 });
-route('GET', '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', ({ params }) => {
+route('GET', '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', ({ params }) => {
   inboundEndpoint(params.slug, params.id);
   const binding = webhookBindings.get(params.id);
   if (!binding) throw new Problem(404, 'webhook_automation_binding_not_found');
   return binding;
 });
-route('PUT', '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', ({ params, body }) => {
+route('PUT', '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', ({ params, body }) => {
   inboundEndpoint(params.slug, params.id);
   const prior = webhookBindings.get(params.id);
   if ((prior?.version ?? 0) !== body.expected_version)
@@ -6232,7 +6234,7 @@ route('PUT', '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', ({ para
   webhookBindings.set(params.id, binding);
   return binding;
 });
-route('DELETE', '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', ({ params, query }) => {
+route('DELETE', '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', ({ params, query }) => {
   inboundEndpoint(params.slug, params.id);
   const binding = webhookBindings.get(params.id);
   if (!binding) throw new Problem(404, 'webhook_automation_binding_not_found');
@@ -6241,35 +6243,31 @@ route('DELETE', '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', ({ p
   webhookBindings.delete(params.id);
   return NO_CONTENT;
 });
-route(
-  'GET',
-  '/v1/apps/{slug}/inbound-webhooks/{id}/automation-receipts/{event_id}',
-  ({ params }) => {
-    inboundEndpoint(params.slug, params.id);
-    const binding = webhookBindings.get(params.id);
-    if (
-      !binding ||
-      !['evt_mock_pending', 'evt_mock_duplicate', 'evt_mock_failed'].includes(params.event_id)
-    )
-      throw new Problem(404, 'webhook_automation_receipt_not_found');
-    return {
-      receipt_id: db.id(),
-      endpoint_id: params.id,
-      provider_event_id: params.event_id,
-      workflow_name: binding.workflow_name,
-      status: 'accepted' as const,
-      duplicate: params.event_id === 'evt_mock_duplicate',
-      accepted_at: new Date().toISOString(),
-      event_source: `gregale.inbound.stripe.${params.id}`,
-      routing_status:
-        params.event_id === 'evt_mock_failed'
-          ? ('failed' as const)
-          : params.event_id === 'evt_mock_duplicate'
-            ? ('enqueued' as const)
-            : ('pending' as const),
-    };
-  }
-);
+route('GET', '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-receipts/{event_id}', ({ params }) => {
+  inboundEndpoint(params.slug, params.id);
+  const binding = webhookBindings.get(params.id);
+  if (
+    !binding ||
+    !['evt_mock_pending', 'evt_mock_duplicate', 'evt_mock_failed'].includes(params.event_id)
+  )
+    throw new Problem(404, 'webhook_automation_receipt_not_found');
+  return {
+    receipt_id: db.id(),
+    endpoint_id: params.id,
+    provider_event_id: params.event_id,
+    workflow_name: binding.workflow_name,
+    status: 'accepted' as const,
+    duplicate: params.event_id === 'evt_mock_duplicate',
+    accepted_at: new Date().toISOString(),
+    event_source: `gregale.inbound.stripe.${params.id}`,
+    routing_status:
+      params.event_id === 'evt_mock_failed'
+        ? ('failed' as const)
+        : params.event_id === 'evt_mock_duplicate'
+          ? ('enqueued' as const)
+          : ('pending' as const),
+  };
+});
 
 route('GET', '/v1/apps/{slug}/webhooks', ({ params }) => listOf(db.webhooks, params.slug));
 
@@ -12938,37 +12936,37 @@ function mockAutomation(slug: string, name: string) {
   return item;
 }
 function assertAutomationVersion(
-  item: components['schemas']['AutomationResponse'] | undefined,
+  item: components['schemas']['StoredWorkflowResponse'] | undefined,
   version: unknown
 ) {
   if ((item?.version ?? 0) !== version)
     throw new Problem(409, 'automation_version_conflict', 'Reload the current definition.');
 }
-route('GET', '/v1/apps/{slug}/automations', ({ params }) => ({
+route('GET', '/v1/apps/{slug}/workflows/stored', ({ params }) => ({
   app_slug: params.slug,
   runtime_enabled: process.env.MOCK_AUTOMATIONS_DISABLED !== '1',
   unavailable_reason:
     process.env.MOCK_AUTOMATIONS_DISABLED === '1' ? 'runtime_disabled' : undefined,
   max_definitions: 16,
-  automations: automationMock.definitions.get(params.slug) ?? [],
+  stored_workflows: automationMock.definitions.get(params.slug) ?? [],
 }));
-route('GET', '/v1/apps/{slug}/automations/{name}', ({ params }) =>
+route('GET', '/v1/apps/{slug}/workflows/stored/{name}', ({ params }) =>
   mockAutomation(params.slug, params.name)
 );
-route('POST', '/v1/apps/{slug}/automations:validate', ({ body }) =>
+route('POST', '/v1/apps/{slug}/workflows/stored:validate', ({ body }) =>
   automationMock.validate(body.definition as components['schemas']['WorkflowSpec'])
 );
-route('POST', '/v1/apps/{slug}/automations:simulate', ({ body }) =>
-  automationMock.simulate(body as components['schemas']['SimulateAutomationRequest'])
+route('POST', '/v1/apps/{slug}/workflows/stored:simulate', ({ body }) =>
+  automationMock.simulate(body as components['schemas']['SimulateStoredWorkflowRequest'])
 );
-route('PUT', '/v1/apps/{slug}/automations/{name}', ({ params, body }) => {
+route('PUT', '/v1/apps/{slug}/workflows/stored/{name}', ({ params, body }) => {
   const list = automationMock.definitions.get(params.slug) ?? [];
   const previous = list.find((item) => item.name === params.name);
   assertAutomationVersion(previous, body.expected_version);
   const definition = body.definition as components['schemas']['WorkflowSpec'];
   if (!automationMock.validate(definition).valid)
     throw new Problem(422, 'automation_invalid', 'Definition is invalid.');
-  const next: components['schemas']['AutomationResponse'] = {
+  const next: components['schemas']['StoredWorkflowResponse'] = {
     ...previous,
     name: params.name,
     version: (previous?.version ?? 0) + 1,
@@ -12983,7 +12981,7 @@ route('PUT', '/v1/apps/{slug}/automations/{name}', ({ params, body }) => {
   ]);
   return next;
 });
-route('POST', '/v1/apps/{slug}/automations/{name}/publish', ({ params, body }) => {
+route('POST', '/v1/apps/{slug}/workflows/stored/{name}/publish', ({ params, body }) => {
   const item = mockAutomation(params.slug, params.name);
   assertAutomationVersion(item, body.expected_version);
   item.version += 1;
@@ -13003,14 +13001,14 @@ route('POST', '/v1/apps/{slug}/automations/{name}/publish', ({ params, body }) =
   automationMock.revisions.set(key, list);
   return item;
 });
-route('PUT', '/v1/apps/{slug}/automations/{name}/enabled', ({ params, body }) => {
+route('PUT', '/v1/apps/{slug}/workflows/stored/{name}/enabled', ({ params, body }) => {
   const item = mockAutomation(params.slug, params.name);
   assertAutomationVersion(item, body.expected_version);
   item.enabled = Boolean(body.enabled);
   item.version += 1;
   return item;
 });
-route('DELETE', '/v1/apps/{slug}/automations/{name}', ({ params, query }) => {
+route('DELETE', '/v1/apps/{slug}/workflows/stored/{name}', ({ params, query }) => {
   const item = mockAutomation(params.slug, params.name);
   assertAutomationVersion(item, Number(query.get('expected_version')));
   if (item.source === 'manifest')
@@ -13049,10 +13047,10 @@ route('DELETE', '/v1/apps/{slug}/automations/{name}', ({ params, query }) => {
   );
   return NO_CONTENT;
 });
-route('GET', '/v1/apps/{slug}/automations/{name}/health', ({ params }) =>
+route('GET', '/v1/apps/{slug}/workflows/stored/{name}/health', ({ params }) =>
   automationMock.health(params.slug, params.name)
 );
-route('GET', '/v1/apps/{slug}/automations/{name}/revisions', ({ params, query }) => {
+route('GET', '/v1/apps/{slug}/workflows/stored/{name}/revisions', ({ params, query }) => {
   const list = automationMock.revisions.get(`${params.slug}/${params.name}`) ?? [];
   const offset = Number(query.get('offset') ?? 0);
   const limit = Number(query.get('limit') ?? 25);
@@ -13060,7 +13058,7 @@ route('GET', '/v1/apps/{slug}/automations/{name}/revisions', ({ params, query })
 });
 route(
   'POST',
-  '/v1/apps/{slug}/automations/{name}/revisions/{version}/restore',
+  '/v1/apps/{slug}/workflows/stored/{name}/revisions/{version}/restore',
   ({ params, body }) => {
     const item = mockAutomation(params.slug, params.name);
     assertAutomationVersion(item, body.expected_version);

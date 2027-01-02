@@ -218,7 +218,7 @@ it('separates one-time Stripe URL from metadata and looks up only a known receip
   });
   expect(duplicate.status).toBe(409);
   const binding = await fetch(
-    `${origin}/v1/apps/${slug}/inbound-webhooks/${created.id}/automation-binding`,
+    `${origin}/v1/apps/${slug}/inbound-webhooks/${created.id}/workflow-binding`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': `bind-${name}` },
@@ -232,11 +232,11 @@ it('separates one-time Stripe URL from metadata and looks up only a known receip
   );
   expect(binding.status).toBe(200);
   expect(
-    (await get(`/v1/apps/${slug}/inbound-webhooks/${created.id}/automation-receipts/evt_unknown`))
+    (await get(`/v1/apps/${slug}/inbound-webhooks/${created.id}/workflow-receipts/evt_unknown`))
       .response.status
   ).toBe(404);
   const known = await get(
-    `/v1/apps/${slug}/inbound-webhooks/${created.id}/automation-receipts/evt_mock_pending`
+    `/v1/apps/${slug}/inbound-webhooks/${created.id}/workflow-receipts/evt_mock_pending`
   );
   expect(known.body).toMatchObject({
     provider_event_id: 'evt_mock_pending',
@@ -987,7 +987,7 @@ describe('logout CSRF contract', () => {
 
 describe('automation deletion mock contract', () => {
   const remove = (slug: string, name: string, query: string) =>
-    fetch(`${origin}/v1/apps/${slug}/automations/${name}?${query}`, { method: 'DELETE' });
+    fetch(`${origin}/v1/apps/${slug}/workflows/stored/${name}?${query}`, { method: 'DELETE' });
 
   it('deletes a draft at the observed revision and refuses a stale one', async () => {
     const [app] = (await get('/v1/apps')).body as Array<{ slug: string }>;
@@ -995,8 +995,8 @@ describe('automation deletion mock contract', () => {
     expect(stale.status).toBe(409);
     expect((await stale.json()).code).toBe('automation_version_conflict');
     expect((await remove(app.slug, 'daily-summary', 'expected_version=1')).status).toBe(204);
-    const { body } = await get(`/v1/apps/${app.slug}/automations`);
-    expect(body.automations.map((row: { name: string }) => row.name)).not.toContain(
+    const { body } = await get(`/v1/apps/${app.slug}/workflows/stored`);
+    expect(body.stored_workflows.map((row: { name: string }) => row.name)).not.toContain(
       'daily-summary'
     );
   });
@@ -1009,9 +1009,9 @@ describe('automation deletion mock contract', () => {
     expect(
       (await remove(app.slug, 'process-request', 'expected_version=3&restore_manifest=true')).status
     ).toBe(204);
-    const { body } = await get(`/v1/apps/${app.slug}/automations`);
+    const { body } = await get(`/v1/apps/${app.slug}/workflows/stored`);
     expect(
-      body.automations.find((row: { name: string }) => row.name === 'process-request')
+      body.stored_workflows.find((row: { name: string }) => row.name === 'process-request')
     ).toMatchObject({ source: 'manifest' });
   });
 });

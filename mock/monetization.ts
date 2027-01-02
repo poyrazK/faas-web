@@ -189,6 +189,7 @@ function seedAll() {
     max_requests_per_minute: rpm,
     max_units_per_month: units,
     alert_thresholds_percent: alerts,
+    route_limits: {},
     created_at: created(170),
     updated_at: created(30),
   });
@@ -436,6 +437,7 @@ export function registerMonetizationMock({
       max_requests_per_minute: rpm,
       max_units_per_month: units,
       alert_thresholds_percent: alerts ?? [],
+      route_limits: {},
       created_at: now,
       updated_at: now,
     };

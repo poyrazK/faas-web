@@ -91,7 +91,7 @@ export const APP_TAB_CAPABILITY: Partial<Record<AppTab, string>> = {
   OpenAPI: 'openapi-contract-preview',
   Consumers: 'api-consumers',
   'Consumer plans': 'api-monetization',
-  Automations: 'automations',
+  Automations: 'stored-workflows',
   Workflows: 'workflows',
   'Workflow schedules': 'workflow-schedules',
   'Recovery policy': 'workflow-recovery',

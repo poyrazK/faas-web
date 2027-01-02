@@ -5,8 +5,8 @@ import { retryPolicy } from './queries';
 
 export type InboundEndpoint = components['schemas']['InboundWebhookEndpointResponse'];
 export type InboundEndpointMetadata = Omit<InboundEndpoint, 'endpoint_url'>;
-export type WebhookBinding = components['schemas']['WebhookAutomationBindingResponse'];
-export type WebhookReceipt = components['schemas']['WebhookAutomationReceiptResponse'];
+export type WebhookBinding = components['schemas']['WebhookWorkflowBindingResponse'];
+export type WebhookReceipt = components['schemas']['WebhookWorkflowReceiptResponse'];
 export type StripeEndpointCreate = Omit<
   components['schemas']['CreateInboundWebhookEndpointRequest'],
   'provider' | 'delivery_path' | 'enabled'
@@ -125,7 +125,7 @@ export function useWebhookBinding(accountId: string, slug: string, id: string) {
       let result: WebhookBinding;
       try {
         result = await unwrap(
-          api.GET('/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', {
+          api.GET('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', {
             params: { path: { slug, id } },
             signal,
           })
@@ -145,11 +145,11 @@ export function useWebhookBinding(accountId: string, slug: string, id: string) {
 export function putWebhookBinding(
   slug: string,
   id: string,
-  body: components['schemas']['PutWebhookAutomationBindingRequest'],
+  body: components['schemas']['PutWebhookWorkflowBindingRequest'],
   key: string
 ) {
   return unwrap(
-    api.PUT('/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', {
+    api.PUT('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', {
       params: { path: { slug, id }, header: { 'Idempotency-Key': key } },
       body,
     })
@@ -158,7 +158,7 @@ export function putWebhookBinding(
 
 export function deleteWebhookBinding(slug: string, id: string, version: number) {
   return unwrap(
-    api.DELETE('/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', {
+    api.DELETE('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', {
       params: { path: { slug, id }, query: { expected_version: version } },
     })
   );
@@ -175,7 +175,7 @@ export async function lookupWebhookReceipt(
   signal?: AbortSignal
 ): Promise<WebhookReceipt> {
   const result = await unwrap(
-    api.GET('/v1/apps/{slug}/inbound-webhooks/{id}/automation-receipts/{event_id}', {
+    api.GET('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-receipts/{event_id}', {
       params: { path: { slug, id, event_id: eventId } },
       signal,
     })

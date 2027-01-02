@@ -56,19 +56,7 @@ feature work and were preserved; this change lives in an isolated worktree.
 Before opening the PR, the change was rebased onto `faas-web` main at `fefc0c95`
 and integrated with its account and project navigation.
 
-The backend's current full OpenAPI schema also removes the older Automations API
-in favor of Workflows. The existing frontend still consumes those removed DTOs
-and endpoints. Migrating that interface is separate from Support. A scoped,
-reproducible vendor refresh copies only the upstream Support paths, schemas,
-responses, capability and inventory row, and then regenerates the shared types:
-
-```bash
-node scripts/pull-support-api.mjs /absolute/path/to/current/faas
-npm run api:types
-```
-
-`api/support-source.json` records the exact source commit. A later full API refresh
-should include the Automations migration and can remove this temporary refresher.
+The Support paths and schemas come from the full API copy: `npm run api:pull`.
 The upstream customer-page catalog deliberately leaves the Support guide
 unpublished until beta; this change does not publish the internal operator guide.
 
