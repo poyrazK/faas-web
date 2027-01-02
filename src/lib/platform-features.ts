@@ -20,15 +20,24 @@ export const PLATFORM_FEATURES: readonly Feature[] = [
     maturity: 'GA',
     plans: 'Hobby, Pro, Scale',
     title: 'Tested backups',
-    headline: 'Your backup is restored every night, before you need it',
+    headline: 'Tested backups: a restore every night that checks your rows are there',
     summary:
       'Gregale restores a copy of your database on a schedule, looks for the rows you named and deletes the copy. It can email you when a restore fails.',
     problem:
-      'You have backups. Have you ever opened one? The day you need it is the day you learn that the job stopped in October, or that the file has the tables and no orders in them. By then there is no second try.',
+      'A customer’s security form asks when you last restored a backup. You have backups, and nobody has ever opened one. The day you need it is the day you learn that the job stopped in October, or that the file has the tables and no orders in them.',
     overview:
-      'A restore drill does what you would do by hand on a quiet afternoon. It brings back your database as it was at a recent moment, next to the real one. It runs your checks on that copy and writes down how long it took. Then it removes the copy. You choose the rows that must be there, and nobody has to remember to do it.',
+      'A restore drill does what you would do by hand on a quiet afternoon. It brings back your database as it was at a recent moment, next to the real one. It looks for the rows you named, writes down how long it took and removes the copy.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '41 s', label: 'until the restored copy had passed both checks' },
+        { value: '73 s', label: 'from the start until the copy was deleted again' },
+        { value: 'Failed', label: 'is what the drill said about a missing table, as it should' },
+      ],
+      planNote:
+        'Drills work on Hobby, Pro and Scale. While one runs, it uses one of your short-lived copies: 5 on Pro and 20 on Scale.',
+    },
     codeTitle: 'Once by hand, then every night, then in CI',
     codeLanguage: 'bash',
     codeSnippet: `# Restore a moment and look for the rows in checks.json
@@ -44,17 +53,17 @@ gregale postgres recovery alerts set shop-db --max-age 7d
 # In CI: stop when no restore has passed in the last seven days
 gregale postgres drill check shop-db --max-age 7d`,
     proof: {
-      ranOn: '2026-12-22',
+      ranOn: '2027-01-02',
       intro:
-        'We wanted a drill to fail when it should. On a production database with 502 orders we picked a moment and wrote down two orders: one saved just before it and one saved just after. A good restore has the first and not the second. Then we asked for things that could not pass.',
+        'We saved one order, wrote down the time four seconds later, and then saved a second order. A good restore to that moment has the first order and not the second. The database held about 120,000 rows. Then we asked for a table that does not exist.',
       results: [
-        { label: 'The copy was restored and answered questions after', value: '35 seconds' },
+        { label: 'The copy was restored and had passed both checks after', value: '41 seconds' },
         { label: 'The order from before the moment', value: 'There' },
         { label: 'The order from after the moment', value: 'Not there, as it should be' },
+        { label: 'From the start until the copy was deleted', value: '73 seconds' },
         { label: 'A drill that looked for a table we never made', value: 'Failed, and said so' },
-        { label: 'From start until the copy was deleted', value: '65 seconds' },
       ],
-      note: 'This database was small. On December 26 we ran one more drill, on a database with 100,137 customers. The copy answered after 38 seconds, and the first and the newest customer were both there. A larger database can take longer, and your own drills tell you how long.',
+      note: 'This database was small. A larger one can take longer, and your own drills tell you how long.',
     },
     highlights: [
       {
@@ -83,29 +92,12 @@ gregale postgres drill check shop-db --max-age 7d`,
           'The copy is separate and only read. Your app keeps its connection and never sees the drill.',
       },
     ],
-    comparison: [
-      {
-        capability: 'What you know about the backup',
-        typicalPaas: 'That a job says it finished',
-        gregale: 'That your rows were in a restored copy last night',
-      },
-      {
-        capability: 'Testing a restore',
-        typicalPaas: 'A person does it by hand, when there is time',
-        gregale: 'On a schedule, from every hour to every 30 days',
-      },
-      {
-        capability: 'After the test',
-        typicalPaas: 'Somebody must remember to delete the copy',
-        gregale: 'The copy is deleted by the drill',
-      },
-    ],
     limits: [
       'Drills work for managed PostgreSQL on Hobby and higher. They do not test files in a bucket or a database that you run elsewhere.',
       'You can go back up to 7 days. A drill proves those days and not an archive from last year.',
-      'Row checks run with a login that can only read. When every login of your database may write to a table, the check refuses to run and the drill fails, so take that right away first.',
-      'Run one drill at a time. When we started two at the same moment on one database, both waited for an hour and then failed.',
-      'While a drill runs, its copy takes one of your short-lived branches: 2 on Hobby, 5 on Pro and 20 on Scale. The copy is billed like any branch for those minutes.',
+      'Row checks run with a login that can only read. When every login of your database may write to a table, the check refuses to run and the drill fails, so add a login that can only read first.',
+      'Start drills on one database one after the other. Two that we started in the same second in December waited for an hour and then failed. Two that started 20 seconds apart in January both finished.',
+      'The copy is billed like any branch for the minutes it exists.',
     ],
     elsewhere: [
       'Use pg_dump to your own storage as well when a rule says you must keep backups for years, or with a second company.',
@@ -145,15 +137,34 @@ gregale postgres drill check shop-db --max-age 7d`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Private services',
-    headline: 'Services only your own apps can call',
+    headline: 'Private services: no public address, and only the callers on your list',
     summary:
       'Keep billing, search and admin services off the internet. Your apps call them by name, and you decide which app may call which path.',
     problem:
-      'You split the payment code into its own service. Now it has a public address, a shared password in two config files and a line in the README that says never to share the link. One leaked password and anyone can call it.',
+      'You split the payment code into its own service. Now it has a public address, a shared password in two config files and a line in the README that says never to share the link. When somebody leaves the team, the password has to change in both places.',
     overview:
-      'A private service has no public address, so there is nothing to find or attack from outside. Your other apps reach it by a short name. The platform knows which app is calling and checks your rules before the request arrives. Your code has no password to store and no network to set up.',
+      'A private service has no public address, so there is nothing to find or attack from outside. Your other apps reach it by a short name. The platform knows which app is calling and checks your rules before the request arrives, so your code has no password to store.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '403', label: 'for an app that is not on the list' },
+        { value: '9.6 ms', label: 'for a typical call from the website to the service' },
+        { value: '0.2 s', label: 'for the first call while the service was asleep' },
+      ],
+      picture: {
+        name: 'private-services',
+        width: 932,
+        height: 234,
+        mobileWidth: 412,
+        mobileHeight: 234,
+        alt: 'The setting “Who can reach it” of an app in the Gregale console, with “Internal service only” selected and a button to review the change.',
+        caption:
+          'One setting in the console, with example data, takes an app off the internet. You review the change first.',
+      },
+      planNote:
+        'Private services are on every plan. Each one counts as an app, so Pro has room for 25 and Scale for 100.',
+    },
     codeTitle: 'One private service, and who may call it',
     codeLanguage: 'yaml',
     codeSnippet: `# compose.yaml
@@ -174,23 +185,21 @@ services:
 # In web, the address is ready as a variable:
 #   fetch(process.env.GREGALE_SERVICE_ORDERS_URL + '/orders/42')`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
-        'We deployed a shop on production with a public web app and two private ones: orders and mail. Only the web app was on the list for orders. Then we called orders from the web app, from mail and from the internet, and once more after it had gone to sleep.',
+        'We deployed a shop on production with a public web app and two private ones: orders and mail. Only the web app was on the list for orders, and only for one path. Then we called orders from the web app, from mail and from the internet, and once more after it had gone to sleep.',
       results: [
-        { label: 'From the web app', value: 'Answered, in 19 to 23 ms' },
-        {
-          label: 'From mail, which is not on the list',
-          value: 'Refused with 403, before it reached orders',
-        },
+        { label: 'From the web app, typical of 30 calls', value: '9.6 ms' },
+        { label: 'From the web app, a path that is not on the list', value: '403' },
+        { label: 'From mail, an app that is not on the list', value: '403' },
+        { label: 'Refused calls that reached orders', value: 'None' },
         { label: 'From the internet', value: 'No such app' },
         {
           label: 'First call while orders was asleep, five times',
-          value: '200 to 211 ms',
+          value: '0.2 seconds, and 0.28 at most',
         },
-        { label: 'Passwords we had to create', value: '0' },
       ],
-      note: 'The times are for one call from the web app to orders and back, measured in the web app. They do not include the way to your visitor.',
+      note: 'The times are for one call from the web app to orders and back, measured in the web app. They do not include the way to your visitor. We put orders to sleep by hand for the last row.',
     },
     highlights: [
       {
@@ -219,26 +228,10 @@ services:
           'Set a time limit and a number of tries for each service that you call. One slow service then does not hold up the whole page.',
       },
     ],
-    comparison: [
-      {
-        capability: 'Keeping a service private',
-        typicalPaas: 'A private network that you plan, or a secret link',
-        gregale: 'Leave out the public port',
-      },
-      {
-        capability: 'Which app may call it',
-        typicalPaas: 'Every app in the network',
-        gregale: 'The apps on your list, with the paths you name',
-      },
-      {
-        capability: 'A service that is rarely used',
-        typicalPaas: 'Runs all day to be reachable',
-        gregale: 'Sleeps, and wakes for the call',
-      },
-    ],
     limits: [
       'Calls between your apps use plain HTTP on the private network. HTTPS between them exists but is not open to every account yet.',
       'The rules check apps, not people. Whether this customer may see that order is still a question for your code.',
+      'In a Compose file, the app that calls a private service must name it under depends_on. A service with a port that no other service names does not go live.',
       'A list of callers can have up to 100 apps.',
       'A service in another company account or on your own servers cannot use the short name. It needs a public address with a login.',
     ],
@@ -282,15 +275,34 @@ services:
     maturity: 'GA',
     plans: 'All plans; private registry logins on Hobby+',
     title: 'Docker images',
-    headline: 'Run the Docker image you already have',
+    headline: 'Docker images: from the image your CI built to a live address in 19 seconds',
     summary:
-      'Give Gregale an image from Docker Hub, GHCR or ECR and get a live address. No build, no cluster. An image that cannot start never gets a visitor.',
+      'Give Gregale an image from Docker Hub, GHCR or ECR and get a live HTTPS address. An image that cannot start never gets a visitor.',
     problem:
-      'Your CI already builds an image, and it works. What is missing is a place to run it. The usual answers are a cluster with forty settings, or a server where you type docker pull at night and hope that the new one starts.',
+      'Your CI already builds an image, and it works. What is missing is a place to run it. A cluster needs somebody on the team who looks after it. A server needs somebody who types docker pull in the evening and hopes that the new one starts.',
     overview:
       'Point one command at your image. Gregale fetches it, starts it, waits until it answers and gives it an address with HTTPS. Each app gets its own small virtual machine, so another customer’s container is never on the same kernel. Your Dockerfile and your CI stay as they are.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '19 s', label: 'from the command to a live HTTPS address' },
+        { value: '12 s', label: 'to refuse an image that ends as soon as it starts' },
+        { value: '36 of 36', label: 'visits answered by the live version during both bad deploys' },
+      ],
+      picture: {
+        name: 'docker-images',
+        width: 940,
+        height: 468,
+        mobileWidth: 420,
+        mobileHeight: 524,
+        alt: 'The form to deploy an image in the Gregale console: the image address with its digest, a box for a private image, and a button to review the deployment.',
+        caption:
+          'The form in the console, with example data. The address of the image is the only field you have to fill in.',
+      },
+      planNote:
+        'Logins for private registries start with Hobby. Your part of the image may be up to 1 GB on Pro and 2 GB on Scale.',
+    },
     codeTitle: 'Check it, ship it, ship the next one from CI',
     codeLanguage: 'bash',
     codeSnippet: `# Will this image run? Nothing changes yet
@@ -303,15 +315,15 @@ gregale deploy --name api --image ghcr.io/acme/api@sha256:DIGEST
 gregale deploy --name api --image ghcr.io/acme/api@sha256:DIGEST \\
   --docker-config ~/.docker`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
-        'We took a public image that we did not build, a small HTTP test server, and put it on production. Then we tried to break the live app with two bad images: one that ends as soon as it starts, and one that was built only for Arm.',
+        'We took a public image that we did not build, a small HTTP test server, and put it on production. Then we tried to break the live app with two bad images: one that ends as soon as it starts, and one that was built only for Arm. We visited the live version all the time.',
       results: [
-        { label: 'From the command to a live HTTPS address', value: '25 seconds' },
+        { label: 'From the command to a live HTTPS address', value: '19 seconds' },
         { label: 'Lines of config we wrote', value: '0' },
-        { label: 'The image that ends at once', value: 'Refused after 16 seconds' },
+        { label: 'The image that ends at once', value: '12 seconds, then refused' },
         { label: 'The image built only for Arm', value: 'Refused before it started' },
-        { label: 'The live version during both', value: 'Kept answering 200' },
+        { label: 'Visits to the live version during both', value: '36 of 36 answered' },
       ],
       note: 'The image was public. We did not time a private registry in this run.',
     },
@@ -342,27 +354,11 @@ gregale deploy --name api --image ghcr.io/acme/api@sha256:DIGEST \\
           'The app gets gradual releases, going back in seconds, logs, a database next to it and sleep when nobody calls. The image does not need to know about any of it.',
       },
     ],
-    comparison: [
-      {
-        capability: 'What you need before the first deploy',
-        typicalPaas: 'A cluster or a service definition',
-        gregale: 'The name of the image',
-      },
-      {
-        capability: 'A new image that does not start',
-        typicalPaas: 'Restarts in a loop until somebody looks',
-        gregale: 'Is refused, and the old version stays live',
-      },
-      {
-        capability: 'Who shares the kernel',
-        typicalPaas: 'Often other containers on the same machine',
-        gregale: 'Nobody. Each copy is its own virtual machine',
-      },
-    ],
     limits: [
       'The image must be for Linux on amd64. An image built only for Arm, as on a new Mac, is refused.',
-      'It must be a web server that listens on the port in the PORT variable. A tool that runs once and ends is a one-off command and not an app.',
+      'It must be a web server that listens on the port in the PORT variable or on the port the image declares. A tool that runs once and ends is a one-off command and not an app.',
       'Your part of the image may be up to 256 MB on Free, 512 MB on Hobby, 1 GB on Pro and 2 GB on Scale.',
+      'Docker’s official images need their full name, such as library/nginx and not nginx.',
       'Files that the container writes to its disk are gone after a restart. Keep them in a bucket or a database.',
       'Pushing a new image does not deploy it. Your CI runs the deploy command after the push.',
     ],
