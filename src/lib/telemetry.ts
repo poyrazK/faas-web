@@ -58,6 +58,8 @@ export interface EventProps {
   onboarding_setup_dismissed: { source?: string; plan?: string };
   /** A new account has a live app, by any route including the CLI. */
   first_deploy_live: { plan?: string };
+  /** The first click, key, tap or wheel turn of a visit: crawlers do none. */
+  visitor_engaged: { input: 'pointer' | 'key' | 'touch' | 'wheel' };
 }
 export type EventName = keyof EventProps;
 
@@ -261,6 +263,40 @@ export function combineTransports(all: TelemetryTransport[]): TelemetryTransport
   };
 }
 
+const ENGAGED_KEY = 'gregale.telemetry.engaged';
+const INPUTS = {
+  pointerdown: 'pointer',
+  keydown: 'key',
+  touchstart: 'touch',
+  wheel: 'wheel',
+} as const;
+
+/**
+ * Most visits that open one page and do nothing are crawlers that look like a
+ * browser. This marks the others, once per tab, so a funnel can start at
+ * people. Only which kind of input it was; never the key or the place.
+ */
+export function watchEngagement(): void {
+  try {
+    if (window.sessionStorage.getItem(ENGAGED_KEY)) return;
+  } catch {
+    /* Without storage it is sent once per page load. */
+  }
+  const names = Object.keys(INPUTS) as (keyof typeof INPUTS)[];
+  const engaged = (event: Event) => {
+    // Input made by a script says nothing about a person.
+    if (!event.isTrusted) return;
+    names.forEach((name) => window.removeEventListener(name, engaged, true));
+    try {
+      window.sessionStorage.setItem(ENGAGED_KEY, '1');
+    } catch {
+      /* As above. */
+    }
+    track('visitor_engaged', { input: INPUTS[event.type as keyof typeof INPUTS] });
+  };
+  names.forEach((name) => window.addEventListener(name, engaged, { capture: true, passive: true }));
+}
+
 /** Publishable keys; a transport without one is not loaded. */
 export interface TelemetryKeys {
   posthog?: string;
@@ -274,6 +310,7 @@ export interface TelemetryKeys {
  */
 export function installTelemetry({ posthog, gregale }: TelemetryKeys): void {
   if (!telemetryActive() || (!posthog && !gregale)) return;
+  watchEngagement();
   const start = () => {
     void Promise.allSettled([
       posthog ? import('./telemetry-posthog').then((m) => m.startPostHog(posthog)) : null,

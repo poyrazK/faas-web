@@ -154,6 +154,11 @@ once with the server key (a browser key cannot add names), then set
 `VITE_GREGALE_EVENTS_KEY=gik_p_…` in Vercel and redeploy. Unset it to stop.
 Local origins are refused unless the key allows them.
 
+`visitor_engaged` marks the first click, key, tap or wheel turn in a tab
+(2027-01-02). In the first 17 hours 363 of 391 visitors sent one event and
+most were probably crawlers, so start funnels at this event, not at
+`page_viewed`. It carries only the kind of input.
+
 ## Left for later
 
 - Server-side events (signup created, first deploy) mirrored into Gregale's
