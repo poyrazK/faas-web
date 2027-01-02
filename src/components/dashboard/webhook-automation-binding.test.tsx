@@ -12,7 +12,7 @@ const capability = { accountId: 'account-1', state: 'available' };
 const automations = {
   data: {
     runtime_enabled: true,
-    automations: [
+    stored_workflows: [
       { name: 'published', published: { trigger: { type: 'manual' } }, enabled: true },
       { name: 'draft-only', enabled: false },
     ],

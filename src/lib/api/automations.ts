@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import type { components } from './schema';
 
-export type Automation = components['schemas']['AutomationResponse'];
+export type Automation = components['schemas']['StoredWorkflowResponse'];
 export type Definition = components['schemas']['WorkflowSpec'];
 export type AutomationStep = Definition['steps'][number];
 export type AutomationRun = components['schemas']['WorkflowRunResponse'];
-export type Simulation = components['schemas']['SimulateAutomationResponse'];
-export type Validation = components['schemas']['ValidateAutomationResponse'];
-export type Revision = components['schemas']['AutomationRevisionResponse'];
+export type Simulation = components['schemas']['SimulateStoredWorkflowResponse'];
+export type Validation = components['schemas']['ValidateStoredWorkflowResponse'];
+export type Revision = components['schemas']['StoredWorkflowRevisionResponse'];
 
 const root = (account: string, slug: string) => ['automations', account, slug] as const;
 
@@ -17,7 +17,7 @@ export function useAutomations(account: string, slug: string) {
     queryKey: [...root(account, slug), 'list'],
     queryFn: ({ signal }) =>
       unwrap(
-        api.GET('/v1/apps/{slug}/automations', {
+        api.GET('/v1/apps/{slug}/workflows/stored', {
           params: { path: { slug } },
           signal,
         })
@@ -32,7 +32,7 @@ export function useAutomationHealth(account: string, slug: string, name: string)
     queryKey: [...root(account, slug), name, 'health'],
     queryFn: ({ signal }) =>
       unwrap(
-        api.GET('/v1/apps/{slug}/automations/{name}/health', {
+        api.GET('/v1/apps/{slug}/workflows/stored/{name}/health', {
           params: { path: { slug, name } },
           signal,
         })
@@ -118,7 +118,7 @@ export function useAutomationRevisions(
     queryKey: [...root(account, slug), name, 'revisions', offset],
     queryFn: ({ signal }) =>
       unwrap(
-        api.GET('/v1/apps/{slug}/automations/{name}/revisions', {
+        api.GET('/v1/apps/{slug}/workflows/stored/{name}/revisions', {
           params: { path: { slug, name }, query: { limit: 25, offset } },
           signal,
         })
@@ -128,32 +128,38 @@ export function useAutomationRevisions(
 }
 
 export type AutomationAction =
-  | { kind: 'save'; name: string; body: components['schemas']['SaveAutomationDraftRequest'] }
-  | { kind: 'publish'; name: string; body: components['schemas']['PublishAutomationRequest'] }
-  | { kind: 'enabled'; name: string; body: components['schemas']['SetAutomationEnabledRequest'] }
+  | { kind: 'save'; name: string; body: components['schemas']['SaveStoredWorkflowDraftRequest'] }
+  | { kind: 'publish'; name: string; body: components['schemas']['PublishStoredWorkflowRequest'] }
+  | {
+      kind: 'enabled';
+      name: string;
+      body: components['schemas']['SetStoredWorkflowEnabledRequest'];
+    }
   | {
       kind: 'restore';
       name: string;
       version: number;
-      body: components['schemas']['RestoreAutomationRevisionRequest'];
+      body: components['schemas']['RestoreStoredWorkflowRevisionRequest'];
     };
 
 export async function writeAutomation(slug: string, action: AutomationAction) {
   const params = { path: { slug, name: action.name } };
   switch (action.kind) {
     case 'save':
-      return unwrap(api.PUT('/v1/apps/{slug}/automations/{name}', { params, body: action.body }));
+      return unwrap(
+        api.PUT('/v1/apps/{slug}/workflows/stored/{name}', { params, body: action.body })
+      );
     case 'publish':
       return unwrap(
-        api.POST('/v1/apps/{slug}/automations/{name}/publish', { params, body: action.body })
+        api.POST('/v1/apps/{slug}/workflows/stored/{name}/publish', { params, body: action.body })
       );
     case 'enabled':
       return unwrap(
-        api.PUT('/v1/apps/{slug}/automations/{name}/enabled', { params, body: action.body })
+        api.PUT('/v1/apps/{slug}/workflows/stored/{name}/enabled', { params, body: action.body })
       );
     case 'restore':
       return unwrap(
-        api.POST('/v1/apps/{slug}/automations/{name}/revisions/{version}/restore', {
+        api.POST('/v1/apps/{slug}/workflows/stored/{name}/revisions/{version}/restore', {
           params: { path: { ...params.path, version: action.version } },
           body: action.body,
         })
@@ -183,7 +189,7 @@ export async function deleteAutomation(
   restoreManifest = false
 ) {
   await unwrap(
-    api.DELETE('/v1/apps/{slug}/automations/{name}', {
+    api.DELETE('/v1/apps/{slug}/workflows/stored/{name}', {
       params: {
         path: { slug, name },
         query: restoreManifest
@@ -210,7 +216,7 @@ export function useValidateAutomation(slug: string) {
   return useMutation({
     mutationFn: (definition: Definition) =>
       unwrap(
-        api.POST('/v1/apps/{slug}/automations:validate', {
+        api.POST('/v1/apps/{slug}/workflows/stored:validate', {
           params: { path: { slug } },
           body: { definition },
         })
@@ -222,9 +228,9 @@ export function useValidateAutomation(slug: string) {
 
 export function useSimulateAutomation(slug: string) {
   return useMutation({
-    mutationFn: (body: components['schemas']['SimulateAutomationRequest']) =>
+    mutationFn: (body: components['schemas']['SimulateStoredWorkflowRequest']) =>
       unwrap(
-        api.POST('/v1/apps/{slug}/automations:simulate', {
+        api.POST('/v1/apps/{slug}/workflows/stored:simulate', {
           params: { path: { slug } },
           body,
         })

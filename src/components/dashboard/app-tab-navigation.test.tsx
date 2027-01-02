@@ -42,7 +42,7 @@ describe('visibleAppTabs', () => {
   });
   it('maps every gated tab to a catalog id', () => {
     expect(APP_TAB_CAPABILITY.Debugger).toBe('debug');
-    expect(APP_TAB_CAPABILITY.Automations).toBe('automations');
+    expect(APP_TAB_CAPABILITY.Automations).toBe('stored-workflows');
   });
   it('hides Forks when apid gates production forks off, and keeps it for the plan notice', () => {
     expect(APP_TAB_CAPABILITY.Forks).toBe('production-forks');

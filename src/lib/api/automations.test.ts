@@ -14,7 +14,7 @@ it('sends exact saved and publication versions on separate endpoints', async () 
     name: 'orders',
     body: { expected_version: 42, definition },
   });
-  expect(calls.put).toHaveBeenCalledWith('/v1/apps/{slug}/automations/{name}', {
+  expect(calls.put).toHaveBeenCalledWith('/v1/apps/{slug}/workflows/stored/{name}', {
     params: { path: { slug: 'alpha', name: 'orders' } },
     body: { expected_version: 42, definition },
   });
@@ -23,7 +23,7 @@ it('sends exact saved and publication versions on separate endpoints', async () 
     name: 'orders',
     body: { expected_version: 47, take_over_manifest: true },
   });
-  expect(calls.post).toHaveBeenCalledWith('/v1/apps/{slug}/automations/{name}/publish', {
+  expect(calls.post).toHaveBeenCalledWith('/v1/apps/{slug}/workflows/stored/{name}/publish', {
     params: { path: { slug: 'alpha', name: 'orders' } },
     body: { expected_version: 47, take_over_manifest: true },
   });
@@ -39,11 +39,11 @@ it('reuses the caller idempotency key when starting the same run after a lost re
 });
 it('deletes at the observed revision and restores the manifest only when asked', async () => {
   await deleteAutomation('alpha', 'orders', 7);
-  expect(calls.delete).toHaveBeenLastCalledWith('/v1/apps/{slug}/automations/{name}', {
+  expect(calls.delete).toHaveBeenLastCalledWith('/v1/apps/{slug}/workflows/stored/{name}', {
     params: { path: { slug: 'alpha', name: 'orders' }, query: { expected_version: 7 } },
   });
   await deleteAutomation('alpha', 'orders', 7, true);
-  expect(calls.delete).toHaveBeenLastCalledWith('/v1/apps/{slug}/automations/{name}', {
+  expect(calls.delete).toHaveBeenLastCalledWith('/v1/apps/{slug}/workflows/stored/{name}', {
     params: {
       path: { slug: 'alpha', name: 'orders' },
       query: { expected_version: 7, restore_manifest: true },

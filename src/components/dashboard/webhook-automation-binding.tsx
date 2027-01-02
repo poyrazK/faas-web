@@ -59,7 +59,7 @@ function BindingContext({
     availableRef.current = available;
   }, [available]);
   const bindingReady = !binding.isPending && !binding.error && binding.data !== undefined;
-  const published = (automations.data?.automations ?? []).filter((automation) =>
+  const published = (automations.data?.stored_workflows ?? []).filter((automation) =>
     Boolean(automation.published)
   );
   const selected = published.find((automation) => automation.name === workflow);

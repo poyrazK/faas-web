@@ -21,11 +21,15 @@ export const ROLLOUT_RULES: Record<RolloutDecision['rule'], string> = {
     'Advanced on low traffic: too few requests to compare, but no 5xx, OOM kill or restart.',
   advance_no_predecessor: 'Advanced: there was no earlier release to compare with.',
   advance_manual: 'Advanced by hand.',
+  advance_event_loss: 'Advanced: the event loss check passed.',
   hold_insufficient_samples: 'Waiting for enough requests to compare the two releases.',
   hold_signal_unavailable: 'Waiting: a health signal could not be read.',
   hold_observation_unavailable: 'Waiting: the observation window could not be read.',
   hold_health_alert: 'Held: an alert rule with a rollback or demote action is firing.',
   hold_awaiting_approval: 'Held until the release is approved.',
+  hold_event_loss: 'Waiting for the event loss check to pass.',
+  hold_visual_check:
+    'Waiting for the visual check: its pages are compared, or someone accepts the difference.',
   abort_5xx: 'Stopped: the new release returned more 5xx responses than the current one.',
   abort_p95_latency: 'Stopped: the new release’s p95 latency regressed.',
   abort_cold_boot_p95: 'Stopped: the new release’s cold-boot p95 latency regressed.',
@@ -41,6 +45,8 @@ export const ROLLOUT_RULES: Record<RolloutDecision['rule'], string> = {
   abort_post_release_gate: 'Rolled back after reaching 100%: a release gate failed.',
   abort_approval_rejected: 'Stopped: the release was rejected.',
   abort_approval_timeout: 'Stopped: nobody approved the release in time.',
+  abort_event_loss_timeout: 'Stopped: the event loss check did not pass in time.',
+  abort_visual_check_timeout: 'Stopped: the visual check did not pass in time.',
   abort_route_health_timeout: 'Stopped: the critical routes did not report healthy in time.',
 };
 

@@ -4,7 +4,11 @@ import type { DetailGroup, DetailMetric } from './metric-detail-search';
 import { parseRoute } from './pages/route-words';
 
 /** Display words for a backend bucket. Queries still use the original value and method. */
-export function analyticsGroupWords(group: DetailGroup, value: string, method?: string) {
+export function analyticsGroupWords(
+  group: DetailGroup | 'status_class',
+  value: string,
+  method?: string
+) {
   const route = group === 'route' ? parseRoute(value) : undefined;
   const displayMethod = route ? (route.method ?? method) : undefined;
   const rawName = route?.path ?? value;

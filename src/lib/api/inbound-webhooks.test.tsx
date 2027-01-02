@@ -171,7 +171,7 @@ it('reads a binding in the endpoint scope and sends a versioned takeover without
     JSON.stringify(client.getQueryData(webhookBindingKey('account-1', 'app-a', 'e1')))
   ).not.toContain('secret-token');
   expect(get).toHaveBeenCalledWith(
-    '/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding',
+    '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding',
     expect.objectContaining({
       params: { path: { slug: 'app-a', id: 'e1' } },
       signal: expect.any(AbortSignal),
@@ -187,12 +187,12 @@ it('reads a binding in the endpoint scope and sends a versioned takeover without
     '409 conflict'
   );
   expect(put).toHaveBeenCalledTimes(1);
-  expect(put).toHaveBeenCalledWith('/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', {
+  expect(put).toHaveBeenCalledWith('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', {
     params: { path: { slug: 'app-a', id: 'e1' }, header: { 'Idempotency-Key': 'operation-1' } },
     body,
   });
   await deleteWebhookBinding('app-a', 'e1', 4);
-  expect(remove).toHaveBeenCalledWith('/v1/apps/{slug}/inbound-webhooks/{id}/automation-binding', {
+  expect(remove).toHaveBeenCalledWith('/v1/apps/{slug}/inbound-webhooks/{id}/workflow-binding', {
     params: { path: { slug: 'app-a', id: 'e1' }, query: { expected_version: 4 } },
   });
 });
@@ -252,7 +252,7 @@ it('looks up only a known event, scopes it to account/app/endpoint and strips un
   hook.rerender({ account: 'account-1', slug: 'app-a', event: 'evt_1' });
   await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
   expect(get).toHaveBeenCalledWith(
-    '/v1/apps/{slug}/inbound-webhooks/{id}/automation-receipts/{event_id}',
+    '/v1/apps/{slug}/inbound-webhooks/{id}/workflow-receipts/{event_id}',
     expect.objectContaining({
       params: { path: { slug: 'app-a', id: 'e1', event_id: 'evt_1' } },
       signal: expect.any(AbortSignal),

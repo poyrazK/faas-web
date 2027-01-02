@@ -18,6 +18,9 @@ const TRIGGER: Record<NonNullable<RollbackOperation['trigger']>, string> = {
   manual: 'Started by hand',
   auto_5xx: 'Started automatically after 5xx responses',
   alert: 'Started by an alert rule',
+  post_release: 'Started automatically by the post-release watch',
+  event_loss_watch: 'Started automatically after event loss',
+  event_execution_watch: 'Started automatically after failed event runs',
 };
 
 const CACHE_STATUS: Record<NonNullable<RollbackOperation['cache']>['status'], string> = {

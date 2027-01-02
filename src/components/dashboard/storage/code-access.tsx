@@ -89,7 +89,7 @@ export function CodeAccess({
     <div className="flex flex-col gap-8">
       {notice}
       <BindingList slug={slug} bucketId={bucketId} items={items} />
-      <Snippets env={items[0].secret_keys} permission={items[0].credential.permission} />
+      <BindingCode binding={items[0]} />
       <details className="storage-again group rounded-2xl border border-dashed border-border px-5 py-4">
         <summary className="cursor-pointer text-sm text-muted-foreground group-open:mb-5 hover:text-foreground">
           Connect again with other rights or names
@@ -386,6 +386,27 @@ const LANGUAGES = [
   { key: 'node', label: 'Node.js' },
   { key: 'python', label: 'Python' },
 ] as const;
+
+/** A keyless binding injects a credentials URL instead of keys, so the key snippets do not apply. */
+function BindingCode({ binding }: { binding: BucketBinding }) {
+  const { access_key_id, secret_access_key, credentials_uri, ...rest } = binding.secret_keys;
+  if (access_key_id && secret_access_key)
+    return (
+      <Snippets
+        env={{ ...rest, access_key_id, secret_access_key }}
+        permission={binding.credential.permission}
+      />
+    );
+  if (!credentials_uri) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      This app connects without stored keys. Set{' '}
+      <code className="font-mono text-xs">AWS_CONTAINER_CREDENTIALS_FULL_URI</code> to the value of{' '}
+      <code className="font-mono text-xs">{credentials_uri}</code>, and the AWS SDK fetches
+      short-lived credentials by itself.
+    </p>
+  );
+}
 
 function Snippets({ env, permission }: { env: EnvNames; permission: Permission }) {
   const [language, setLanguage] = useState<Language>('node');

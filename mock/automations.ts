@@ -3,9 +3,9 @@ import type { components } from '../src/lib/api/schema';
 import * as db from './data';
 
 type S = components['schemas'];
-export const definitions = new Map<string, S['AutomationResponse'][]>();
+export const definitions = new Map<string, S['StoredWorkflowResponse'][]>();
 export const runs = new Map<string, S['WorkflowRunResponse'][]>();
-export const revisions = new Map<string, S['AutomationRevisionResponse'][]>();
+export const revisions = new Map<string, S['StoredWorkflowRevisionResponse'][]>();
 export const steps = new Map<string, S['WorkflowStepResponse'][]>();
 /**
  * YAML definitions keyed `slug/name`. One seeded API publication took over a
@@ -110,7 +110,7 @@ for (const app of db.apps) {
   );
 }
 
-export function validate(definition: S['WorkflowSpec']): S['ValidateAutomationResponse'] {
+export function validate(definition: S['WorkflowSpec']): S['ValidateStoredWorkflowResponse'] {
   const issues: string[] = [];
   if (!definition?.name) issues.push('Automation name is required.');
   if (!definition?.steps?.length) issues.push('At least one step is required.');
@@ -130,9 +130,11 @@ export function validate(definition: S['WorkflowSpec']): S['ValidateAutomationRe
   };
 }
 
-export function simulate(body: S['SimulateAutomationRequest']): S['SimulateAutomationResponse'] {
+export function simulate(
+  body: S['SimulateStoredWorkflowRequest']
+): S['SimulateStoredWorkflowResponse'] {
   const validation = validate(body.definition);
-  const trace: S['AutomationSimulationStep'][] = validation.valid
+  const trace: S['StoredWorkflowSimulationStep'][] = validation.valid
     ? body.definition.steps.map((step) => {
         const supplied = Object.hasOwn(body.mock_outputs ?? {}, step.name);
         return {
@@ -155,13 +157,13 @@ export function simulate(body: S['SimulateAutomationRequest']): S['SimulateAutom
   };
 }
 
-export function health(slug: string, name: string): S['AutomationHealthResponse'] {
+export function health(slug: string, name: string): S['StoredWorkflowHealthResponse'] {
   const list = (runs.get(slug) ?? []).filter((run) => run.workflow_name === name);
   const succeeded = list.filter((run) => run.status === 'succeeded').length;
   const last = list[0];
   return {
     app_slug: slug,
-    automation_name: name,
+    stored_workflow_name: name,
     window_start: new Date(db.NOW - 7 * 86_400_000).toISOString(),
     window_end: new Date(db.NOW).toISOString(),
     run_count: list.length,

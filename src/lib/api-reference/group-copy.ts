@@ -156,6 +156,15 @@ export const GROUP_COPY: Record<string, { title?: string; description: string }>
     description:
       'A read-only view of the live instances serving one app, or every app on your account, as Gregale starts, pauses and stops them.',
   },
+  email: {
+    description:
+      "Add and verify sending domains, send transactional email from your apps, and read each message's delivery events and suppressions.",
+  },
+  'mcp-management': {
+    title: 'MCP tools',
+    description:
+      'Publish reviewed MCP tools, grant agents access to one tool at a time, and read the receipt of every approved tool invocation.',
+  },
   mcp: {
     title: 'MCP',
     description:
