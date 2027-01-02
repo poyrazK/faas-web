@@ -997,7 +997,10 @@ describeBuilt('prerendered pages', () => {
       const header = html.match(/<article\b[^>]*>[\s\S]*?<\/header>/)?.[0] ?? '';
       if (feature.lead) {
         expect(header).toContain('href="#plan"');
-        expect(header).toContain(`src="/product/${feature.lead.picture.name}.webp"`);
+        // Feature flags and the cache have no screen in the console, so no picture.
+        if (feature.lead.picture)
+          expect(header).toContain(`src="/product/${feature.lead.picture.name}.webp"`);
+        else expect(header, slug).not.toContain('src="/product/');
         expect(html).toContain('id="plan"');
         expect(html).not.toContain('id="comparison-title"');
       } else if (feature.pricingCta) {

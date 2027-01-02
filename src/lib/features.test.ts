@@ -83,17 +83,27 @@ describe('features catalog', () => {
     }
   });
 
-  it('opens a page with a lead with its name, measured results and a picture', () => {
+  it('opens a page with a lead with its name and measured results, and a real console picture', () => {
     const pages = FEATURES.filter((feature) => feature.lead);
     expect(pages.map((feature) => feature.slug).sort()).toEqual([
+      'ai-gateway',
+      'alerts',
+      'autoscaling',
+      'custom-domains',
       'deployments',
+      'docker-compose-projects',
       'environments',
       'error-tracking-and-logs',
+      'feature-flags',
       'firecracker-scale-to-zero',
+      'functions',
       'gradual-releases',
       'managed-postgres',
+      'metrics-and-logs',
+      'object-storage',
       'one-platform',
       'pull-request-previews',
+      'redis-compatible-cache',
       'reliability',
       'teams',
     ]);
@@ -112,17 +122,22 @@ describe('features catalog', () => {
         ).toBe(true);
       }
 
-      for (const [file, width, height] of [
-        [picture.name, picture.width, picture.height],
-        [`${picture.name}-mobile`, picture.mobileWidth, picture.mobileHeight],
-      ] as const) {
-        const webp = readFileSync(`public/product/${file}.webp`);
-        expect(webp.toString('ascii', 12, 16)).toBe('VP8 ');
-        expect(webp.readUInt16LE(26) & 0x3fff, `${file} width`).toBe(width * 2);
-        expect(webp.readUInt16LE(28) & 0x3fff, `${file} height`).toBe(height * 2);
+      if (!picture) {
+        // The console has no screen for these two; do not draw one.
+        expect(['feature-flags', 'redis-compatible-cache']).toContain(feature.slug);
+      } else {
+        for (const [file, width, height] of [
+          [picture.name, picture.width, picture.height],
+          [`${picture.name}-mobile`, picture.mobileWidth, picture.mobileHeight],
+        ] as const) {
+          const webp = readFileSync(`public/product/${file}.webp`);
+          expect(webp.toString('ascii', 12, 16)).toBe('VP8 ');
+          expect(webp.readUInt16LE(26) & 0x3fff, `${file} width`).toBe(width * 2);
+          expect(webp.readUInt16LE(28) & 0x3fff, `${file} height`).toBe(height * 2);
+        }
+        expect(picture.alt.length).toBeGreaterThan(40);
+        expect(picture.caption).toContain('example data');
       }
-      expect(picture.alt.length).toBeGreaterThan(40);
-      expect(picture.caption).toContain('example data');
 
       const md = featureMarkdown(feature, 'https://gregale.dev');
       expect(md).toContain(`**${feature.headline}**`);

@@ -6,7 +6,8 @@
 export interface FeatureLead {
   /** Up to three results from `proof`, in a few words each. */
   facts: readonly { value: string; label: string }[];
-  picture: {
+  /** Left out when the console has no screen for the feature. */
+  picture?: {
     /** `public/product/<name>.webp` and `<name>-mobile.webp`, both at twice their size. */
     name: string;
     width: number;

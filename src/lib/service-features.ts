@@ -145,15 +145,37 @@ gregale release follow --app shop --verify`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Functions',
-    headline: 'Several small functions, in more than one language, behind one address',
+    headline: 'Functions: several languages behind one address, released with one command',
     summary:
-      'Write a handler in Node.js, Python or Go and deploy it. Functions sleep between calls, share one URL and can use the same database as your app.',
+      'Write handlers in Node.js, Python or Go and deploy them together. They share one URL, sleep between calls and can use the same database as your app.',
     problem:
-      'One function is simple. Then there are six: a gateway in front, a role for each, a deploy for each, and the Python one is set up differently from the others. The code that does the work is still forty lines long.',
+      'One function is simple. Then the team has six: a gateway in front, a role for each, a pipeline for each, and the Python one is set up differently from the others. The code that does the work is still forty lines long.',
     overview:
       'List your functions in one file. One command deploys all of them, builds only the ones that changed and puts them behind one address. Each runs in its own virtual machine and stops when nobody calls it.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '1 of 3', label: 'functions was built again after we changed one' },
+        {
+          value: '1 minute 54 s',
+          label: 'for the first deploy of three functions in two languages',
+        },
+        { value: '0.16 s', label: 'for a call while the function was awake' },
+      ],
+      picture: {
+        name: 'functions',
+        width: 932,
+        height: 480,
+        mobileWidth: 412,
+        mobileHeight: 662,
+        alt: 'The list of apps in the Gregale console: Python, Go and container apps side by side, each with its state, requests in 24 hours, typical time and errors.',
+        caption:
+          'Functions and apps in one list in the console, with example data. The runtime column shows Python and Go next to each other.',
+      },
+      planNote:
+        'Each function counts as one app: 25 on Pro and 100 on Scale. A call can run for 5 minutes on Pro and 15 on Scale.',
+    },
     codeTitle: 'Three functions, two languages, one URL',
     codeLanguage: 'yaml',
     codeSnippet: `# gregale.yaml, then run: gregale deploy
@@ -169,23 +191,30 @@ functions:
     routes: ["/invoice", "/invoice/*"]
     runtime: python313`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
         'We deployed exactly this project: two Node.js functions and one Python function. Then we changed one of them and deployed the whole project again. Response times were measured from Turkey, so they include the way to the server and back.',
       results: [
-        { label: 'First deploy of all three', value: '2 minutes 25 seconds' },
-        { label: 'Second deploy, one function changed', value: '1 minute 38 seconds' },
-        { label: 'Functions built again', value: '1 of 3' },
-        { label: 'First call after 70 quiet seconds', value: '0.72 seconds' },
-        { label: 'Calls while awake', value: 'About 0.47 seconds' },
+        { label: 'First deploy of all three', value: '1 minute 54 seconds' },
+        { label: 'Functions built again after one change', value: '1 of 3' },
+        {
+          label: 'Second deploy, until the new version took its first visitors',
+          value: '1 minute 29 seconds',
+        },
+        {
+          label: 'Second deploy, until every visitor had it',
+          value: 'About 18 minutes, in steps',
+        },
+        { label: 'First call after a quiet period', value: '0.73 seconds' },
+        { label: 'Typical call while awake', value: '0.16 seconds' },
       ],
-      note: 'About a quarter of a second is what the caller paid for the function being asleep.',
+      note: 'A new version starts with 1% of visitors and grows in steps while it stays healthy. To skip the steps, add --rollout immediate.',
     },
     highlights: [
       {
         title: 'One address, no gateway to set up',
         detail:
-          'The routes are part of the file. Gregale made the four routing rules in our run, and the browser saw one domain.',
+          'The routes are part of the file. Gregale makes the routing rules, and the browser sees one domain.',
       },
       {
         title: 'Mix languages where it helps',
@@ -208,28 +237,12 @@ functions:
           'A function gets its connection and its secrets as environment variables, like any other app on Gregale. There is no second way of doing things.',
       },
     ],
-    comparison: [
-      {
-        capability: 'Several functions on one domain',
-        typicalPaas: 'A separate gateway, or a folder layout the platform decides',
-        gregale: 'Routes in the same file as the functions',
-      },
-      {
-        capability: 'After changing one of them',
-        typicalPaas: 'Everything is built again, or each has its own pipeline',
-        gregale: 'One command, and only the changed one is built',
-      },
-      {
-        capability: 'When the code outgrows a function',
-        typicalPaas: 'Move to another product',
-        gregale: 'Deploy it as an app next to the others, on the same plan',
-      },
-    ],
     limits: [
       'Each function counts as one app in your plan: 1 on Free, 5 on Hobby, 25 on Pro and 100 on Scale.',
       'Go and ready-made programs are in beta. Node.js 22 and 24 and Python 3.12 and 3.13 are generally available.',
       'Timers do not run between calls. Work that must finish after the answer belongs in a workflow or a background job.',
       'A project of functions deploys from the command line or a pipeline, not from a GitHub push yet.',
+      'A new version reaches visitors in steps, so for some minutes the old and the new one both answer.',
     ],
     elsewhere: [
       'Pick Cloudflare Workers for tiny functions that must answer close to users everywhere. Gregale runs in one region today.',
@@ -256,7 +269,7 @@ functions:
       {
         question: 'How slow is the first call?',
         answer:
-          'In our run, the first call after 70 quiet seconds took 0.72 seconds from Turkey, against 0.47 for the next ones. A function that loads a large library needs longer.',
+          'In our run, the first call after a quiet period took 0.73 seconds from Turkey, against 0.16 for the next ones. Part of that is the new connection. A function that loads a large library needs longer.',
       },
       {
         question: 'Can one function call another?',
@@ -272,15 +285,33 @@ functions:
     maturity: 'GA & Beta',
     plans: 'Hobby, Pro, Scale',
     title: 'Autoscaling',
-    headline: 'More copies of your app when a crowd arrives, none when it leaves',
+    headline: 'Autoscaling: more copies when a crowd arrives, and you set the ceiling',
     summary:
       'Say how many requests one copy should handle. Gregale starts more when traffic rises, stops them when it falls and never goes over the number you allow.',
     problem:
-      'The newsletter goes out at nine and four thousand people click in ten minutes. The app that was fine at eight now takes twelve seconds to answer. You could keep six servers running all year for that morning, or sit there and press a button.',
+      'The launch email goes out at nine and four thousand people click in ten minutes. The app that was fine at eight now takes twelve seconds to answer. The team can keep six servers running all year for that morning, or ask somebody to sit there and press a button.',
     overview:
       'You set two numbers: the load one copy should carry and the most copies you want. The rest happens by itself. New copies start from a saved state of your running app, so they skip the slow part of starting.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '3,740', label: 'tickets sold in 40 seconds, against 658 with one copy' },
+        { value: '0.25 s', label: 'typical wait, against 1.5 seconds with one copy' },
+        { value: '16 s', label: 'after the last buyer, one copy was left' },
+      ],
+      picture: {
+        name: 'autoscaling',
+        width: 940,
+        height: 314,
+        mobileWidth: 420,
+        mobileHeight: 352,
+        alt: 'The instances page in the Gregale console, filtered to one app: three copies of image-resize are running, each with its memory, start time and last request.',
+        caption: 'Three running copies of one app in the console, with example data.',
+      },
+      planNote:
+        'One app can run 5 copies on Pro and 20 on Scale. Extra copies use the running hours of the plan for the seconds they run.',
+    },
     codeTitle: 'Two numbers, in the file or on the command line',
     codeLanguage: 'bash',
     codeSnippet: `# One copy for every 5 requests a second, six copies at most
@@ -292,23 +323,24 @@ gregale app instances tickets
 # Keep one copy awake all day, for an app that must never be cold
 gregale app tickets scale --min 1`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
-        'We built a ticket shop that is slow on purpose: buying takes a quarter of a second, and one copy can serve four buyers at a time. Then 24 buyers clicked without a break for 50 seconds, first against one copy and then with autoscaling on.',
+        'We built a ticket shop that is slow on purpose: buying takes a quarter of a second, and one copy can serve four buyers at a time. Then 24 buyers clicked without a break for 40 seconds, first against one copy and then with up to six. The buyers ran on Gregale too, so the times leave out the way across the internet.',
       results: [
-        { label: 'Tickets sold with one copy', value: '812' },
-        { label: 'Tickets sold with autoscaling', value: '2,832' },
+        { label: 'Tickets sold with one copy', value: '658' },
+        { label: 'Tickets sold with up to six copies', value: '3,740' },
         { label: 'Typical wait with one copy', value: '1.5 seconds' },
-        { label: 'Typical wait with autoscaling', value: '0.41 seconds' },
-        { label: 'From one copy to six', value: 'About 1 second' },
-        { label: 'Requests that failed', value: 'None' },
+        { label: 'Typical wait with up to six copies', value: '0.25 seconds' },
+        { label: 'Back to one copy after the last buyer', value: '16 seconds or less' },
+        { label: 'Requests that failed', value: 'None of 4,398' },
       ],
+      note: 'With autoscaling on, a second copy was already running when the crowd came. The other four started within about a second of each other.',
     },
     highlights: [
       {
         title: 'Copies start in about a second',
         detail:
-          'In our run, five more copies were up within about a second. They are restored from a snapshot of the app after it has started, so your imports and setup do not run again.',
+          'In our run, four more copies started within about a second of each other. They are restored from a snapshot of the app after it has started, so your imports and setup do not run again.',
       },
       {
         title: 'You choose what busy means',
@@ -329,23 +361,6 @@ gregale app tickets scale --min 1`,
         title: 'A spare for sudden bursts',
         detail:
           'On Pro and Scale you can keep one or more extra copies ready while the app is busy, so the first people in a burst do not wait for a start.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'What you set',
-        typicalPaas: 'CPU and memory percentages that you have to guess',
-        gregale: 'Requests per second for one copy, and the most copies',
-      },
-      {
-        capability: 'A quiet night',
-        typicalPaas: 'At least one server keeps running',
-        gregale: 'No copies, unless you ask for a minimum',
-      },
-      {
-        capability: 'A burst past your limit',
-        typicalPaas: 'Errors, or a bill',
-        gregale: 'Requests wait in a line for a moment, then are refused. The limit holds',
       },
     ],
     limits: [
@@ -891,40 +906,59 @@ gregale environment branch shop try-it --from staging --ttl 1h`,
     maturity: 'GA & Beta',
     plans: 'Logs on all plans; metrics and forwarding from Hobby',
     title: 'Metrics and logs',
-    headline: 'See how fast your app is before you install anything',
+    headline: 'Metrics and logs: see how fast every app is before you install anything',
     summary:
-      'Requests, response times and errors for every app from the first deploy, without an agent. Logs in the terminal, or sent on to the tool you already use.',
+      'Requests, response times and errors for every app from the first deploy, without an agent. Logs in the terminal, or sent on to the tool your team uses.',
     problem:
-      'A customer writes that the site is slow. Slow for whom, since when? The monitoring tool is still on the list for next month, so you open the site, it loads fine on your laptop, and you answer that you cannot see a problem.',
+      'A customer writes that the product is slow. Slow for whom, since when? Monitoring is on the list for next quarter, so somebody opens the site, it loads fine on their laptop, and support answers that they cannot see a problem.',
     overview:
       'All traffic passes through Gregale on its way to your app, so Gregale can count and time it. There is no library to add. What your app prints becomes its log, and each line knows which release wrote it.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '300 of 300', label: 'log lines arrived at the other tool' },
+        { value: '0.6 s', label: 'after the last request, the last line was there' },
+        { value: 'None', label: 'of this needed a package in the app' },
+      ],
+      picture: {
+        name: 'metrics-and-logs',
+        width: 940,
+        height: 340,
+        mobileWidth: 420,
+        mobileHeight: 562,
+        alt: 'The metrics page of one app in the Gregale console: 441,600 requests in 24 hours, 0.48% errors, and response times of 19, 91 and 424 milliseconds.',
+        caption:
+          'One day of one app in the console, with example data. The slowest 1% stands next to the typical request.',
+      },
+      planNote:
+        'Logs stay for 30 days on Pro and 90 on Scale. Metrics and log forwarding come with every paid plan.',
+    },
     codeTitle: 'Look at the numbers, follow the log, send it on',
     codeLanguage: 'bash',
-    codeSnippet: `gregale metrics shop --range 15m
-# Requests:   2223
-# Latency:    p50=6.0ms p95=372.3ms p99=474.5ms
-# Error rate: 2.36%
+    codeSnippet: `gregale metrics shop --range 1h
+# Requests:   1421
+# Latency:    p50=3.9ms p95=17.0ms p99=25.0ms
+# Error rate: 4.88%
 
-# Follow what the app prints
-gregale logs shop --follow
+# Find one order in the log
+gregale logs shop --since 30m --grep "order 150"
 
 # Send every line to your logging tool as well
 LOG_TOKEN='Bearer ...' gregale logs drain create --app shop \\
   --url https://logs.example.com/ingest --auth-header-env LOG_TOKEN`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-01',
       intro:
-        'The numbers above are from a test shop with no monitoring code in it, a few minutes after we released a bad version on purpose. For the log, we sent 200 requests to a second app that prints one line for each, and counted the lines that arrived at the other end.',
+        'The numbers above are from a test app with no monitoring code in it, in an hour in which we made one page fail on purpose. For the log, we sent 300 requests that print one line each and counted the lines that arrived at a second app.',
       results: [
         { label: 'Packages we installed for this', value: 'None' },
-        { label: 'Requests counted in 15 minutes', value: '2,223' },
-        { label: 'Slowest 5% of requests', value: 'Over 372 ms, against a typical 6 ms' },
-        { label: 'Log lines sent on', value: '200 of 200' },
-        { label: 'Time until the last line had arrived', value: 'Under 2 seconds' },
+        { label: 'Requests counted in that hour', value: '1,421, and 4.88% of them failed' },
+        { label: 'Log lines sent on', value: '300 of 300' },
+        { label: 'Last line there after the last request', value: '0.6 seconds' },
+        { label: 'Finding one line in the log', value: '0.6 seconds' },
       ],
-      note: 'A typical time of 6 ms next to a slow 5% at 372 ms is what one bad route looks like. The average would have hidden it.',
+      note: 'In a first run 299 lines arrived. The missing one was not in the app’s own log either, and we had not written down whether that request was answered. So we ran it again and checked every answer.',
     },
     highlights: [
       {
@@ -951,23 +985,6 @@ LOG_TOKEN='Bearer ...' gregale logs drain create --app shop \\
         title: 'All apps in one list',
         detail:
           'One command shows requests, times and errors for every app of the account. The one that is in trouble stands out.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Before you see the first number',
-        typicalPaas: 'Install an agent or a library, then deploy',
-        gregale: 'Deploy',
-      },
-      {
-        capability: 'A log line in another tool',
-        typicalPaas: 'Text, and you add the release yourself',
-        gregale: 'JSON with the app, release and commit',
-      },
-      {
-        capability: 'An app that sleeps',
-        typicalPaas: 'The agent sleeps too, so there are gaps',
-        gregale: 'Counted at the gateway, so the first request is in it',
       },
     ],
     limits: [

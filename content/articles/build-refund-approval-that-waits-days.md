@@ -106,6 +106,13 @@ Stripe keeps the result for a key for at least 24 hours and gives the same answe
 without a second refund. If your payment provider has no such keys, save the refund in
 your own table with a unique order number before you call it.
 
+**A retry days later needs one more check.** The refund step only starts after the answer,
+so a week of waiting doesn't use up those 24 hours. But if you retry a failed step by hand
+two days later, it sends a key that Stripe may have removed, and Stripe then treats the
+call as a new refund. So save the refund's ID when the call works. Before a late retry,
+[list the refunds](https://docs.stripe.com/api/refunds/list) of that payment, and stop if
+this one is already there. A reader pointed this out on December 30, 2026.
+
 The same is true for messages. Our customer message has no key, so a customer may get it
 twice. For a message that is fine.
 

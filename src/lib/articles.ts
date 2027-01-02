@@ -4844,7 +4844,7 @@ export const ARTICLES: readonly Article[] = [
     summary:
       'Ask a manager, wait up to a week while the app sleeps, then pay once. In our tests the payment call came twice, and a key saved us.',
     publishedOn: '2026-12-22',
-    updatedOn: '2026-12-22',
+    updatedOn: '2027-01-02',
     faq: [
       {
         question: 'How do I pause code for days until someone approves?',
@@ -4854,7 +4854,7 @@ export const ARTICLES: readonly Article[] = [
       {
         question: 'How do I avoid refunding a customer twice?',
         answer:
-          'Send an idempotency key with the payment call, the same on every try. Stripe then returns the first result again and makes no second refund.',
+          'Send an idempotency key with the payment call, the same on every try. Stripe then returns the first result again and makes no second refund. Before you retry days later, look for an existing refund first, because Stripe only promises to keep a key for 24 hours.',
       },
       {
         question: 'What happens to waiting approvals when I deploy a new version?',

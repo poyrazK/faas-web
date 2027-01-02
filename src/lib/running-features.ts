@@ -555,17 +555,35 @@ gregale account export --no-secrets -o export.json`,
     category: 'Observability',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    pricingCta: 'See plans with alerts',
     title: 'Alerts',
-    headline: 'Hear about the problem from us, a minute after it starts, and not from a customer',
+    headline: 'Alerts: the team hears about rising errors a minute or two after they start',
     summary:
-      'Slack, PagerDuty or email tells you when errors rise, the app is down or a nightly task fails. In our test the first message came after 64 seconds.',
+      'Slack, PagerDuty or email tells the team when errors rise, the app is down or a nightly task fails. One command sets it up, with no change to the app.',
     problem:
-      'Most small teams learn about an outage from a customer. The tools exist, but somebody has to install an agent, build a dashboard and pick numbers, and there is always something more urgent. So the alerts get set up in the week after the outage.',
+      'A customer calls support, support asks in the team chat, and that is how the team learns about the outage. The tools exist, but somebody has to install an agent, build a dashboard and pick numbers. So the alerts get set up in the week after.',
     overview:
       'Gregale already counts every request, every error and every scheduled run. An alert is one command on top of that, with a ready-made rule if you do not know which number to pick.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '68 and 93 s', label: 'from the first error to the message, in two rounds' },
+        { value: '1 message', label: 'for each problem, not one for each failed request' },
+        { value: 'None', label: 'of the setup changed the code of the app' },
+      ],
+      picture: {
+        name: 'alerts',
+        width: 932,
+        height: 424,
+        mobileWidth: 420,
+        mobileHeight: 824,
+        alt: 'Four alert rules in the Gregale console, such as an error rate above 5% and slow answers above 500 milliseconds, each with its destination, state and switch.',
+        caption:
+          'The rules of one app in the console, with example data. Each row says what happens and who hears about it.',
+      },
+      planNote:
+        'Alerts are in beta on Hobby, Pro and Scale. Slack and PagerDuty reach the whole team, and a webhook can start your own code.',
+    },
     codeTitle: 'Three alerts worth having on day one',
     codeLanguage: 'bash',
     codeSnippet: `# The app is down (CHANNEL_ID is your Slack, PagerDuty or email channel)
@@ -579,23 +597,22 @@ gregale alert create --app my-api --name "checkout errors" \\
 # A scheduled task has stopped running
 gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We set up two alerts on a test app and sent them to a webhook. Then we made one page return errors and let one scheduled task fail. This is what arrived.',
+        'We set one rule on a test app, more than 5% errors within 5 minutes, and sent its messages to a webhook. Then we made one page fail for a minute, twice. This is the second round.',
       language: 'text',
-      output: `19:53:29  first request fails
-19:54:01  scheduled task fails
-19:54:33  alert "Cron failures": 1 failed run, limit 1
-19:54:33  alert "Checkout errors": 10.2% errors, limit 5%
-19:58:33  "Checkout errors" resolved: 4.5% errors`,
+      output: `21:36:19  first request fails
+21:37:34  we stop the errors
+21:37:51  alert "Checkout errors": 13.9% errors, limit 5%
+21:41:51  "Checkout errors" resolved: 4.4% errors`,
       results: [
-        { label: 'From the first error to the alert', value: '64 seconds' },
-        { label: 'From the failed task to the alert', value: '32 seconds' },
+        { label: 'From the first error to the alert, two rounds', value: '68 and 93 seconds' },
+        { label: 'Messages about the start of each problem', value: '1 message' },
         { label: 'Message when the problem was over', value: 'Yes, 4 minutes after the alert' },
-        { label: 'Messages for the error problem', value: '2: one at the start, one at the end' },
+        { label: 'Message signed, so the receiver can check it', value: 'Yes, each one' },
         { label: 'Code added to the app', value: 'None' },
       ],
-      note: 'Times are in UTC. The text is written from the webhook messages, which are JSON.',
+      note: 'Times are in UTC. Slack, PagerDuty and email get the closing message by default. A webhook gets it after you add --notify-resolved, which we did for the second round.',
     },
     highlights: [
       {
@@ -606,7 +623,7 @@ gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
       {
         title: 'It says when it is over',
         detail:
-          'You get a second message when the number is back to normal. Nobody has to stay up to find out.',
+          'Slack, PagerDuty and email get a second message when the number is back to normal. Nobody has to stay up to find out.',
       },
       {
         title: 'One problem, one message',
@@ -627,23 +644,6 @@ gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
         title: 'Error lines count too',
         detail:
           'Some problems never fail a request. A rule can count the error lines in your logs, for example more than 50 in 5 minutes.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Setting up the first alert',
-        typicalPaas: 'Add a monitoring vendor, install an agent, build a query',
-        gregale: 'One command, no change to the app',
-      },
-      {
-        capability: 'A scheduled task that stopped',
-        typicalPaas: 'A second service that expects a ping from every task',
-        gregale: 'A built-in rule for missed runs',
-      },
-      {
-        capability: 'What you can alert on',
-        typicalPaas: 'CPU and memory, or failed deploys',
-        gregale: 'Errors, slow answers, crashes, tasks, log lines and spending',
       },
     ],
     limits: [
@@ -695,17 +695,35 @@ gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
     category: 'Deploy',
     maturity: 'GA',
     plans: 'Several services from Hobby',
-    pricingCta: 'See plans for several services',
     title: 'Docker Compose projects',
-    headline: 'Your docker-compose.yml, in production',
+    headline: 'Docker Compose projects: every service live with one command, and back with one',
     summary:
       'Deploy all services of a Compose file with one command. The API stays private, the website is public, and one more command takes a bad release back.',
     problem:
-      'On your laptop, one file starts the website, the API and the database. In production the same thing becomes three services in a dashboard, with addresses copied from one into the other. The next person who joins has to be told how it fits together.',
+      'On a laptop, one file starts the website, the API and the database. In production the same thing becomes three services in a dashboard, with addresses copied from one into the other. Each new engineer has to be told how it fits together.',
     overview:
       'Gregale reads the Compose file you already have. Each service becomes an app in its own virtual machine, and services find each other by the names in the file. You see the plan before anything is created.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '26 s', label: 'for the first deploy of a website and its API' },
+        { value: '25 s', label: 'to take both services back to the version before' },
+        { value: '1.5 ms', label: 'for a typical call from the website to the API' },
+      ],
+      picture: {
+        name: 'docker-compose-projects',
+        width: 932,
+        height: 356,
+        mobileWidth: 412,
+        mobileHeight: 468,
+        alt: 'The apps of one project in the Gregale console: an API gateway that calls two other services, each with its state, language, memory and last deploy.',
+        caption:
+          'The services of one project in the console, with example data. The first card says which services it calls.',
+      },
+      planNote:
+        'Each service counts as one app, so Pro has room for 25 services and Scale for 100, in as many projects as you like.',
+    },
     codeTitle: 'The file, the plan and the way back',
     codeLanguage: 'yaml',
     codeSnippet: `# docker-compose.yml
@@ -725,27 +743,26 @@ services:
 # gregale deploy --project                     deploy all services
 # gregale project rollback shop --yes          take all of them back`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
         'We deployed a project with a public website and a private API, released a second version and took both services back. The website calls the API by its name in the file.',
       language: 'text',
-      output: `Public on the internet:
-  - web     https://pqs-web.gregale.app
-
-✓ pqs-api: status=live
-✓ pqs-web: status=live
-
-Endpoints:
-  pqs-web   https://pqs-web.gregale.app
-  internal only (service mesh): pqs-api`,
+      output: `harbor-stack-web: image_build (0s)
+harbor-stack-api: image_build (0s)
+harbor-stack-web: live after 23s
+harbor-stack-api: live after 23s`,
       results: [
-        { label: 'First deploy of both services', value: '79 seconds' },
-        { label: 'Second version of both', value: '32 seconds' },
-        { label: 'Both services back on version 1', value: '29 seconds' },
-        { label: 'Website calls the API', value: '9 to 42 ms' },
+        { label: 'First deploy of both services', value: '26 seconds' },
+        {
+          label: 'Second version of both, until every visitor had it',
+          value: '8 minutes 1 second, in steps',
+        },
+        { label: 'Both services back on version 1', value: '25 seconds' },
+        { label: 'Website calls the API, typical', value: '1.5 ms' },
+        { label: 'The same call after a quiet period', value: 'Up to 120 ms' },
         { label: 'Opening the API from the internet', value: '404, it has no address' },
       ],
-      note: 'The output is shortened. The first call right after a deploy took 1.5 seconds, because the API had to wake up.',
+      note: 'The output is shortened. A second version starts with a few visitors and grows while it stays healthy. For some of those minutes the new website talked to the old API.',
     },
     highlights: [
       {
@@ -774,28 +791,11 @@ Endpoints:
           'The export writes your project back as a Compose file, so the file stays the description of your system.',
       },
     ],
-    comparison: [
-      {
-        capability: 'From Compose to production',
-        typicalPaas: 'Create each service by hand, or rewrite the file in the host’s format',
-        gregale: 'One command reads the file',
-      },
-      {
-        capability: 'Services on one machine',
-        typicalPaas: 'On your own server, one service can use up the memory of all',
-        gregale: 'A virtual machine and a memory limit for each',
-      },
-      {
-        capability: 'Taking back a release of several services',
-        typicalPaas: 'One service at a time, in an order you work out',
-        gregale: 'One command, callers first',
-      },
-    ],
     limits: [
       'Volumes are not kept. Each start gets a fresh disk, so data belongs in a database or a bucket.',
       'Redis, MySQL and MongoDB containers are not started. Point the services at a managed one instead.',
       'Every service counts as an app. Free allows one service in a project; several need Hobby or higher.',
-      'A project does not switch at one single moment. Services change one after the other, so a new API should still accept calls from the old website.',
+      'A project does not switch at one single moment. Each service moves its visitors over in steps, about 8 minutes in our test. Until then a new API should still accept calls from the old website, and the other way round.',
       'Without a memory value in the file a service gets 128 MB, which is too little for many Node.js and Python apps. The plan tells you.',
       'A background worker does not sleep. It runs, and is billed, all the time.',
       'A GitHub push does not create the managed database. Run the first deploy from the terminal or the dashboard.',

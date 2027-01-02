@@ -435,35 +435,63 @@ gregale postgres branch orders orders-try --ttl 2h`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Object storage',
-    headline: 'Private file storage for your app, without an AWS account',
+    headline: 'Object storage: private files for your customers, shared by links that expire',
     summary:
-      'A private S3-compatible bucket for uploads, reports and images. Connect it with one command and share files through links that expire.',
+      'A private S3-compatible bucket, connected to your app with one command. Share one file by a link that expires, and take uploads straight into storage.',
     problem:
-      'Your app needs somewhere to keep invoices and profile pictures. The usual answer is Amazon S3, which starts with an AWS account, an IAM user, a policy file and two keys to keep secret. One wrong line in that policy and the files are public.',
+      'Your product keeps contracts, invoices and exports for other companies. With Amazon S3 that starts with an AWS account, an IAM user, a policy file and two keys to keep secret. One wrong line in the policy and one customer can open another customer’s contract.',
     overview:
-      'One command creates a private bucket and connects it to your app. The app gets its own credentials, limited to that bucket. Any S3 library works with them.',
+      'One command creates a private bucket and connects it to your app. The app gets its own credentials, limited to that bucket, so nobody on the team copies keys around. Any S3 library works with them.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '5.6 s', label: 'from one command to a private bucket connected to the app' },
+        { value: '7 of 7', label: 'attempts to misuse a link were refused' },
+        { value: '65 s', label: 'after we made a 60-second link, it no longer worked' },
+      ],
+      picture: {
+        name: 'object-storage',
+        width: 652,
+        height: 690,
+        mobileWidth: 412,
+        mobileHeight: 778,
+        alt: 'A bucket in the Gregale console: it holds 8 files, is private, and lists the app and the two keys that can read it, above its folders and files.',
+        caption:
+          'A bucket in the console, with example data. The first lines say who can read the files.',
+      },
+      planNote:
+        'Pro includes 50 GiB of files and 500 GiB of downloads a month. Scale includes 200 GiB and 2,000 GiB. Downloads are never billed.',
+    },
     codeTitle: 'Create a bucket and share one file',
     codeLanguage: 'bash',
     codeSnippet: `# Create a private bucket and connect it to the app
-gregale add bucket uploads --app my-api
+gregale add bucket contracts --app my-api
 
 # Upload a file, then make a link that stops working after 15 minutes
-gregale bucket upload my-api BUCKET_ID invoices/1042.pdf ./invoice.pdf
-gregale bucket sign my-api BUCKET_ID invoices/1042.pdf --expires 15m`,
+gregale bucket upload my-api BUCKET_ID customers/7/contract.pdf ./contract.pdf
+gregale bucket sign my-api BUCKET_ID customers/7/contract.pdf --expires 15m
+
+# A link for one upload, with a fixed size and type
+gregale bucket sign my-api BUCKET_ID customers/7/scan.pdf --method PUT \\
+  --size-bytes 2400000 --content-type application/pdf`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We created a bucket, stored a 240 KB PDF and tried to reach it in the ways a stranger would. Then we made an upload link and tried to misuse it.',
+        'We stored a 2.4 MB contract for one customer and made a link that lasts 60 seconds. Then we tried to get around it, and did the same with a link for an upload.',
       results: [
-        { label: 'Bucket created and connected to the app', value: '5 seconds' },
-        { label: 'Download with the signed link', value: '200, every byte identical' },
-        { label: 'Same file without the signature', value: '403' },
-        { label: 'Another file with that signature', value: '403' },
-        { label: 'Upload link, a file of the wrong size', value: '403' },
+        { label: 'Bucket created and connected to the app', value: '5.6 seconds' },
+        { label: 'Download with the link', value: '200, every byte identical' },
+        { label: 'Attempts to misuse a link', value: '7 of 7 refused' },
+        {
+          label: 'The same file without a signature, another customer’s file, a later end time',
+          value: '403 each time',
+        },
+        { label: 'The 60-second link, tried again after', value: '65 seconds: 403' },
+        { label: 'Upload link with a wrong size or a wrong type', value: '403 each time' },
         { label: 'Upload link, a second and different file', value: '409' },
       ],
+      note: 'The same link still worked after 47 seconds, as it should.',
     },
     highlights: [
       {
@@ -490,23 +518,6 @@ gregale bucket sign my-api BUCKET_ID invoices/1042.pdf --expires 15m`,
         title: 'Run code when a file arrives',
         detail:
           'On Hobby and higher, a new file can call your app, for example to make a thumbnail or read a CSV.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Before the first upload',
-        typicalPaas: 'An AWS account, an IAM user, a policy and two keys',
-        gregale: 'One command',
-      },
-      {
-        capability: 'App credentials',
-        typicalPaas: 'Created by hand and pasted into the host',
-        gregale: 'Created for that bucket and delivered to the app',
-      },
-      {
-        capability: 'Downloads',
-        typicalPaas: 'Often billed for each GB that leaves',
-        gregale: 'Not billed, up to the monthly amount in your plan',
       },
     ],
     limits: [
@@ -815,47 +826,73 @@ gregale rollback shop --wait`,
     category: 'AI',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    pricingCta: 'See plans with the AI gateway',
     title: 'AI gateway',
-    headline: 'Let your app call AI models with a limit that holds',
+    headline: 'AI gateway: a limit for each user that holds, and a second provider when one fails',
     summary:
-      'Your app calls OpenAI, Anthropic or Gemini through a gateway that keeps the key and refuses calls over the limit you set per app or per user.',
+      'Your app calls OpenAI, Anthropic or Gemini through a gateway that keeps the key and refuses calls over the limit you set per app, customer or user.',
     problem:
-      'You add a chat feature and put an API key in the app. One user writes a loop, or an agent calls itself, and the bill for the night is bigger than the month before. A budget email from the provider arrives after the money is spent.',
+      'Your product has an AI feature and every customer shares one API key. One of them runs a script over the weekend, or an agent calls itself, and the bill is bigger than the month before. The provider’s budget email arrives after the money is spent.',
     overview:
-      'Store the provider key once. Your app calls a private address instead, and the gateway counts tokens and cost before it passes a call on. The key never enters your app.',
+      'Store the provider key once. Your apps call a private address instead, and the gateway counts tokens and cost before it passes a call on. The key never enters an app or a laptop.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '9 of 40', label: 'calls at once were answered, and the limit was not passed' },
+        { value: '10 of 10', label: 'calls answered while the preferred provider was down' },
+        { value: '8 to 12 ms', label: 'to refuse a call from a user over the limit' },
+      ],
+      picture: {
+        name: 'ai-gateway',
+        width: 932,
+        height: 454,
+        mobileWidth: 412,
+        mobileHeight: 254,
+        alt: 'AI usage for one day in the Gregale console: 1,655,000 tokens and $20.25 against their limits, with requests, errors, tokens and cost for three models.',
+        caption:
+          'One day of AI usage in the console, with example data. Tokens and cost stand next to their limits.',
+      },
+      planNote:
+        'The gateway is in beta on Hobby, Pro and Scale. You pay the AI provider directly, and Gregale adds nothing to its price.',
+    },
     codeTitle: 'Add a provider, then set the limits',
     codeLanguage: 'bash',
     codeSnippet: `# Store the key and connect it to the app
 OPENAI_API_KEY=... gregale add ai --app my-api --provider openai
 
 # At most $25 a day for the app and 200,000 tokens a day for one user
-gregale ai policy INTEGRATION_ID --daily-cost 25 --user-daily-tokens 200000`,
+gregale ai policy INTEGRATION_ID --daily-cost 25 --user-daily-tokens 200000
+
+# When the first provider fails, the second one answers
+gregale ai routes create --name answers --format openai \\
+  --target FIRST_ID:MODEL --target SECOND_ID:MODEL`,
     proof: {
-      ranOn: '2026-12-22',
+      ranOn: '2027-01-01',
       intro:
-        'We set small limits and tried to break them, first with one user and then with 20 users at the same moment. A test provider of our own stood in for the AI company, so we could count every call that arrived.',
+        'We set small limits and tried to break them, with one user and then with 40 calls at the same moment. Then we made the preferred provider fail. Two test providers of our own stood in for the AI companies, so we could count every call that arrived.',
       results: [
-        { label: 'One user, limit 250 tokens, three calls of 100', value: '2 answered, 1 refused' },
-        { label: 'Time to refuse a call', value: '11 ms' },
-        { label: '20 users at once with 700 tokens left', value: '7 answered, 13 refused' },
-        { label: 'Tokens used with a limit of 1,000', value: 'Exactly 1,000' },
-        { label: 'Time the gateway adds to a call', value: '19 to 25 ms' },
+        { label: 'One user, limit 250 tokens, four calls of 100', value: '2 answered, 2 refused' },
+        { label: 'Another user right after that', value: 'Answered' },
+        {
+          label: '40 calls at once with 1,000 tokens left',
+          value: '9 of 40 answered, 900 tokens used',
+        },
+        { label: 'Time to refuse a single call', value: '8 to 12 ms' },
+        { label: 'Calls answered while the preferred provider was down', value: '10 of 10' },
+        { label: 'A whole call through the gateway', value: '14 to 26 ms' },
       ],
-      note: 'The first call after a quiet period took 189 ms longer. A real model usually needs seconds to answer.',
+      note: 'The gateway keeps a little room for each answer, so 9 calls fitted and not 10. With 40 calls at once, a refusal took 68 to 136 ms. Our test providers answer at once. A real model usually needs seconds.',
     },
     highlights: [
       {
         title: 'The limit is checked before the call',
         detail:
-          'Each call reserves its longest possible answer first. That is why 20 calls at once could not go over the limit in our test.',
+          'Each call reserves its longest possible answer first. That is why 40 calls at once could not go over the limit in our test.',
       },
       {
-        title: 'A limit for each of your users',
+        title: 'A limit for each customer and each user',
         detail:
-          'Send your user’s ID with the call and one person can no longer use up everybody’s budget.',
+          'Send your user’s ID with the call and one person can no longer use up everybody’s budget. In our test the next user was answered while the first one was refused.',
       },
       {
         title: 'The key stays out of your app',
@@ -863,31 +900,14 @@ gregale ai policy INTEGRATION_ID --daily-cost 25 --user-daily-tokens 200000`,
           'A leaked environment, a log line or a bug in a package cannot expose a key the app never had.',
       },
       {
-        title: 'Change model or provider in one place',
+        title: 'A second provider for the bad day',
         detail:
-          'Set a backup provider for outages, or send 10% of calls to a new model and compare cost and errors.',
+          'List two providers and the second answers when the first fails. You can also send 10% of calls to a new model and compare cost and errors.',
       },
       {
         title: 'You pay the provider directly',
         detail:
           'Use your own account at OpenAI, Anthropic, Google, Azure or Amazon Bedrock. Gregale adds nothing to their price.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Where the API key lives',
-        typicalPaas: 'In the app’s environment variables',
-        gregale: 'In the gateway; the app never sees it',
-      },
-      {
-        capability: 'When the limit is reached',
-        typicalPaas: 'You get an email and calls continue',
-        gregale: 'The next call is refused before it costs anything',
-      },
-      {
-        capability: 'Cost of one customer',
-        typicalPaas: 'You add up logs yourself',
-        gregale: 'Tokens and cost for each user or customer ID',
       },
     ],
     limits: [
@@ -937,19 +957,31 @@ gregale ai policy INTEGRATION_ID --daily-cost 25 --user-daily-tokens 200000`,
     maturity: 'Beta',
     plans: 'Flags on all plans; analytics from Hobby',
     title: 'Feature flags and analytics',
-    headline: 'Release to one customer first, then to everyone, without another deploy',
+    headline: 'Feature flags and analytics: one customer first, and off again in 1.3 seconds',
     summary:
-      'Turn a feature on for one customer, then for 10%, then for all. Turn it off on the next request, and see whether people finish what they started.',
+      'Turn a feature on for one customer, then for 10%, then for all, without a release. Turn it off on the next request, and see whether people finish.',
     problem:
-      'The new checkout is ready, but you do not want all customers on it at noon on a Friday. Without a switch the choice is all or nothing, and turning it off means another deploy while customers wait.',
+      'The new checkout is ready. Sales has promised it to one customer, and nobody wants all customers on it at noon on a Friday. Without a switch the choice is all or nothing, and turning it off means another release while customers wait.',
     overview:
-      'Your code asks whether a feature is on for this customer. You change the answer with one command, and no deploy is needed.',
+      'Your code asks whether a feature is on for this customer. Anyone on the team with access changes the answer with one command, and no release is needed.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '1.3 s', label: 'from the emergency command to the old version for everyone' },
+        { value: '15 s', label: 'until a feature was on for one chosen customer' },
+        { value: '50%', label: 'is where a staged rollout stayed while the new version failed' },
+      ],
+      planNote:
+        'Flags work on every plan. Pro records 1 million events a month for analytics and A/B tests, and Scale 5 million.',
+    },
     codeTitle: 'From one customer to everyone',
     codeLanguage: 'bash',
     codeSnippet: `# Create the switch. It starts off, and the command prints the code to add.
 gregale flag init new-checkout
+
+# On for one customer
+gregale flag rule create new-checkout --id pilot --customer ref:north-shipping
 
 # 10% of customers, then 50%, then all, one healthy hour at a time
 gregale flag rollout set new-checkout 10 --stages 10,50,100 --every 1h
@@ -957,18 +989,20 @@ gregale flag rollout set new-checkout 10 --stages 10,50,100 --every 1h
 # Something is wrong: everyone gets the old version
 gregale flag kill set new-checkout`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We ran the example app with two customers, Alice and Bob, and turned the new checkout on for Alice only. The app was never deployed again after that.',
-      language: 'json',
-      output: `{"customer":"alice","checkout":"one-page","reason":"rule_match"}
-{"customer":"bob","checkout":"classic","reason":"default"}`,
+        'We ran the example app with two customers and turned the new checkout on for one of them. Then we used the emergency switch. In a second round we made the new checkout fail on purpose during a rollout that was set to grow from 50% to 100% after one healthy minute.',
+      language: 'text',
+      output: `North Shipping   {"checkout":"one-page","reason":"rule_match"}
+South Foods      {"checkout":"classic","reason":"default"}`,
       results: [
-        { label: 'Alice', value: 'New checkout' },
-        { label: 'Bob', value: 'Old checkout' },
-        { label: 'After the emergency switch', value: 'Old checkout for Alice too' },
-        { label: 'From the command to the old version', value: '1.6 seconds' },
+        { label: 'On for one customer, from the command', value: '15 seconds' },
+        { label: 'The other customer at that moment', value: 'Old checkout' },
+        { label: 'Emergency switch, from the command', value: '1.3 seconds' },
+        { label: 'After the switch', value: 'Old checkout for both' },
+        { label: 'Stage while the new checkout failed', value: '50%, it did not move to 100%' },
       ],
+      note: 'Errors hold a stage where it is. They do not turn the feature off. That is what the emergency switch is for, or a metric on the rollout that sends it back.',
     },
     highlights: [
       {
@@ -979,7 +1013,7 @@ gregale flag kill set new-checkout`,
       {
         title: 'Grow in steps',
         detail:
-          'Set stages such as 10%, 50% and 100%. Each one waits for a healthy hour. If you name a metric and it clearly drops, the rollout goes back.',
+          'Set stages such as 10%, 50% and 100%. Each one waits for a healthy hour, and a stage with too many errors stays where it is. If you name a metric and it clearly drops, the rollout goes back.',
       },
       {
         title: 'Off on the next request',
@@ -995,23 +1029,6 @@ gregale flag kill set new-checkout`,
         title: 'Your app survives without it',
         detail:
           'If the flag service cannot be reached, your code uses the fallback you wrote. Flags cannot take the app down.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Turning a feature off',
-        typicalPaas: 'Deploy again or roll back everything',
-        gregale: 'One command, on the next request',
-      },
-      {
-        capability: 'Adding flags',
-        typicalPaas: 'A second vendor with its own bill and keys',
-        gregale: 'Already connected to the app you deployed',
-      },
-      {
-        capability: 'Measuring the result',
-        typicalPaas: 'A third tool for events',
-        gregale: 'Events split by flag in the same place',
       },
     ],
     limits: [
@@ -1040,7 +1057,7 @@ gregale flag kill set new-checkout`,
       {
         question: 'What is the difference between a flag and a gradual release?',
         answer:
-          'A gradual release moves a share of requests to a new version of the whole app. A flag turns on one feature for chosen customers inside the same version. Many teams release first and turn the flag on later.',
+          'A gradual release moves a share of requests to a new version of the whole app. A flag turns on one feature for chosen customers inside the same version. You can release first and turn the flag on later.',
       },
       {
         question: 'Does the same customer always see the same version?',
@@ -1055,36 +1072,47 @@ gregale flag kill set new-checkout`,
     category: 'Data',
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
-    pricingCta: 'See plans with a cache',
     title: 'Redis-compatible cache (Valkey)',
-    headline: 'A private Redis-compatible cache that sleeps when your app does',
+    headline:
+      'Redis-compatible cache (Valkey): private to your apps, and your keys survive its sleep',
     summary:
-      'Add a cache for sessions, counters and rate limits with one command. It has no public address, works with every Redis library and keeps its keys while asleep.',
+      'Add a cache for sessions, counters and rate limits with one command. It has no public address, and every Redis library works with it.',
     problem:
-      'You need a place for sessions or a rate limit counter. A hosted Redis is another account and another password. Many of them also run all night for an app that nobody opens after six.',
+      'Two copies of your API need to share sessions and one rate limit. A hosted Redis is another vendor to approve, another password to rotate and another bill. Many of them run all night for an internal tool that nobody opens after six.',
     overview:
-      'Gregale runs Valkey, the open fork of Redis, in its own virtual machine. Your app gets the address as REDIS_URL. Your Redis library does not need to change.',
+      'Gregale runs Valkey, the open fork of Redis, in its own virtual machine. Your app gets the address as REDIS_URL, so there is no password to pass around the team. Your Redis library does not need to change.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '0.26 ms', label: 'for a typical counter update, measured inside the app' },
+        { value: '10 of 50', label: 'requests passed a shared limit of 10, sent at once' },
+        { value: '159 ms', label: 'for the first command after the cache had slept' },
+      ],
+      planNote:
+        'Pro has room for 3 caches and Scale for 10, up to 512 MB each. A cache uses the running hours of the plan and no app slot.',
+    },
     codeTitle: 'Add a cache to an app',
     codeLanguage: 'bash',
     codeSnippet: `# Create it and connect it to the app in this folder
 gregale add redis sessions
 
-# Or create one by itself and choose the size
-gregale redis create sessions --memory 128`,
+# Or create one by itself, choose the size and connect it
+gregale redis create sessions --memory 128
+gregale redis bind sessions --app my-api`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We added a 64 MB cache to a Node.js app and used it as a visit counter. We released a new version of the app, then left both alone until they slept, and kept counting.',
+        'We connected a 128 MB cache to a Node.js app and used it as a counter and as a rate limit. We released the app again, left the cache alone until it slept, and kept counting.',
       results: [
-        { label: 'Cache created', value: '12 seconds' },
-        { label: 'One counter update, measured inside the app', value: '0.54 to 0.89 ms' },
-        { label: 'Counter after a new release of the app', value: 'Continued at 5' },
-        { label: 'First command after the cache slept', value: '227 ms' },
-        { label: 'Counter after the sleep', value: 'Continued from 8 to 9' },
+        { label: 'Cache created', value: '15 seconds' },
+        { label: 'Typical counter update, two runs of 500', value: '0.26 ms and 0.23 ms' },
+        { label: 'Let through by a limit of 10, 50 requests at once', value: '10 of 50' },
+        { label: 'Counter after a new release of the app', value: 'Continued from 1 to 2' },
+        { label: 'First command after the cache slept', value: '159 ms, counter from 3 to 4' },
         { label: 'Address reachable from the internet', value: 'None' },
       ],
+      note: 'We set the cache to sleep after 5 quiet minutes for this test. The default is 15.',
     },
     highlights: [
       {
@@ -1106,23 +1134,6 @@ gregale redis create sessions --memory 128`,
         title: 'You know the size before you pay',
         detail:
           'When you create a cache, the CLI prints the memory it will be billed for and what a full month would use.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Connecting the app',
-        typicalPaas: 'Copy a URL with a password',
-        gregale: 'The app gets REDIS_URL when you add the cache',
-      },
-      {
-        capability: 'When nobody uses it',
-        typicalPaas: 'It keeps running and keeps costing',
-        gregale: 'It sleeps, and costs only its saved copy',
-      },
-      {
-        capability: 'Public address',
-        typicalPaas: 'Available on many hosted caches, protected by a password',
-        gregale: 'None',
       },
     ],
     limits: [
@@ -1154,9 +1165,9 @@ gregale redis create sessions --memory 128`,
           'It is Valkey, a fork of Redis kept by the Linux Foundation. It speaks the same protocol, so Redis libraries and redis-cli work without changes.',
       },
       {
-        question: 'How much does it cost?',
+        question: 'How much of our plan does a cache use?',
         answer:
-          'It uses the running hours in your plan, like an app. A 128 MB cache counts as 208 MB while it runs, about 154 GB-hours in a month if it never sleeps. Hobby includes 200.',
+          'It uses the running hours in your plan, like an app. A 128 MB cache counts as 208 MB while it runs, about 154 GB-hours in a month if it never sleeps. Pro includes 1,000 and Scale 3,000.',
       },
     ],
   },
@@ -1167,36 +1178,58 @@ gregale redis create sessions --memory 128`,
     maturity: 'GA',
     plans: 'All plans; wildcards on Pro and Scale',
     title: 'Custom domains',
-    headline: 'Your domain, two DNS records, HTTPS included',
+    headline:
+      'Custom domains: two DNS records, HTTPS included, and a report that names what is missing',
     summary:
       'Point your domain at your app with two DNS records. The certificate is issued and renewed for you, with no fee for each domain.',
     problem:
-      'Customers should see your name, not a platform address. Then come the questions: which record goes where, who renews the certificate, and why does the browser still show a warning after an hour?',
+      'A new customer wants the product on their own address by Monday. Then come the questions between you, them and their IT team: which record goes where, who renews the certificate, and why does the browser still show a warning after an hour?',
     overview:
-      'Add the domain and Gregale prints the exact records to create. One proves the domain is yours, the other sends visitors to your app. The certificate follows by itself.',
+      'Add the domain and Gregale prints the exact records to create. One proves the domain is yours, the other sends visitors to your app. The certificate follows by itself, and one command says which step is still open.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '2.3 s', label: 'from the command to two records, ready to copy' },
+        { value: '5 checks', label: 'in the report, each open one with the record that fixes it' },
+        { value: 'None', label: 'is how many certificates a name without proof received' },
+      ],
+      picture: {
+        name: 'custom-domains',
+        width: 940,
+        height: 744,
+        mobileWidth: 420,
+        mobileHeight: 988,
+        alt: 'The domains of a team in the Gregale console: one waits for a TXT record that is shown with name and value, and two others are live over HTTPS.',
+        caption:
+          'The domains page in the console, with example data. A domain that is not ready shows the record it waits for.',
+      },
+      planNote:
+        'Domains have no fee on any plan. Pro and Scale add wildcards, so each of your customers can have a subdomain.',
+    },
     codeTitle: 'Add a domain and check it',
     codeLanguage: 'bash',
     codeSnippet: `# Prints the two records to add at your DNS provider
-gregale domain create --app my-api --domain api.example.com
+gregale domain create --app my-api --domain app.example.com
 
-# Checks them and says what is missing
-gregale domain verify api.example.com`,
+# Says which of the five checks is open, and how to close it
+gregale domain doctor app.example.com`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-01',
       intro:
-        'We added a name that we do not own, to see what happens when somebody claims a domain without proof. The CLI printed these two records and then waited for them. The token is shortened here.',
+        'We added a name that we do not own, to see what happens when somebody claims a domain without proof. This is the report twenty minutes later, shortened.',
       language: 'text',
-      output: `_faas-verify.shop.pp-demo.example.com  TXT    72ac309c…
-shop.pp-demo.example.com               CNAME  edge.gregale.dev`,
+      output: `[fail]    dns_record         no DNS record resolves at app.harbor-demo.example.com
+                            fix: Set CNAME app.harbor-demo.example.com → edge.gregale.dev
+[pending] tls_certificate    ownership not verified: the _faas-verify TXT record
+                            has not been seen, and no certificate is issued until it is
+[ok]      caa_permits        CAA permits certificate issuance`,
       results: [
-        { label: 'Records to create', value: '2' },
-        { label: 'State without the proof record', value: 'Waiting for ownership' },
-        { label: 'Traffic sent to the app', value: 'None' },
-        { label: 'Certificate issued', value: 'None' },
-        { label: 'The claim ends by itself after', value: '7 days' },
+        { label: 'From the command to the two records', value: '2.3 seconds' },
+        { label: 'What the report looks at', value: '5 checks, 3 of them open here' },
+        { label: 'Certificate without the proof record', value: 'None' },
       ],
+      note: 'We did not connect a real domain in this run, so we have no time of our own for the certificate here.',
     },
     highlights: [
       {
@@ -1207,7 +1240,7 @@ shop.pp-demo.example.com               CNAME  edge.gregale.dev`,
       {
         title: 'It says which record is wrong',
         detail:
-          'Ownership, routing and certificate are three separate states. You see the one that is missing instead of one long “pending”.',
+          'The report checks the DNS record, the target, the certificate and two settings that block it. Each open check names the record to add, so you can send it to your customer’s IT team.',
       },
       {
         title: 'A subdomain for each customer',
@@ -1223,23 +1256,6 @@ shop.pp-demo.example.com               CNAME  edge.gregale.dev`,
         title: 'Move a domain to another app',
         detail:
           'Switch a verified domain from one app to another with one command. You keep the DNS records and the certificate.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Price for each domain',
-        typicalPaas: 'A few included, then a monthly fee for each',
-        gregale: 'No fee for each domain',
-      },
-      {
-        capability: 'Finding a wrong record',
-        typicalPaas: 'One “pending” state',
-        gregale: 'Ownership, routing and certificate shown separately',
-      },
-      {
-        capability: 'Wildcard domains',
-        typicalPaas: 'May require moving your DNS to the platform',
-        gregale: 'Two records at the DNS provider you have',
       },
     ],
     limits: [
