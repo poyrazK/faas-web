@@ -118,6 +118,9 @@ SDK) from their public registries.
   and disk.
 - **Events.** Sessions publish `sandbox.ready`, `paused`, `resumed` and
   `ended` to account webhooks and the event bus.
+- **GitHub.** On Hobby, Pro and Scale, a saved job can run on pull requests, pushes
+  and a schedule, and report a GitHub Check. See [Run sandbox jobs on pull
+  requests](sandbox-job-pull-requests.md).
 
 ## Run a sandbox job
 
