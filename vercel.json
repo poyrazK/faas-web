@@ -7,105 +7,54 @@
     {
       "src": "^/dashboard/install/connect$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/dashboard/install/connect",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/dashboard/install/connect"
     },
     {
       "src": "^/dashboard/account/set-password$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/dashboard/account/set-password",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/dashboard/account/set-password"
     },
     {
       "src": "^/cli-auth$",
       "methods": ["GET", "HEAD", "POST", "OPTIONS"],
-      "dest": "https://api.gregale.dev/cli-auth",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/cli-auth"
     },
     {
       "src": "^/dashboard/mfa$",
       "methods": ["GET", "HEAD", "POST", "OPTIONS"],
-      "dest": "https://api.gregale.dev/dashboard/mfa",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/dashboard/mfa"
     },
     {
       "src": "^/oauth(?:/(.*))?$",
       "methods": ["GET", "HEAD", "OPTIONS"],
-      "dest": "https://api.gregale.dev/oauth/$1",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/oauth/$1"
     },
     {
       "src": "^/v1(?:/(.*))?$",
       "methods": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      "dest": "https://api.gregale.dev/v1/$1",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/v1/$1"
     },
     {
       "src": "^/gust/(.*)$",
       "methods": ["GET", "POST", "OPTIONS"],
-      "dest": "https://us.i.posthog.com/$1"
+      "dest": "https://us.i.posthog.com/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "delete",
+          "target": { "key": "x-gregale-web-proxy-secret" }
+        },
+        {
+          "type": "request.headers",
+          "op": "delete",
+          "target": { "key": "x-gregale-visitor-ip" }
+        }
+      ]
     },
     {
       "src": "^/status/slo\\.json$",
       "methods": ["GET", "HEAD", "OPTIONS"],
-      "dest": "https://api.gregale.dev/status/slo.json",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/status/slo.json"
     },
     {
       "src": "^/\\.well-known/security\\.txt$",
@@ -113,128 +62,47 @@
       "dest": "https://api.gregale.dev/.well-known/security.txt",
       "headers": {
         "X-Robots-Tag": "noindex"
-      },
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      }
     },
     {
       "src": "^/auth(?:/(.*))?$",
       "methods": ["GET", "HEAD", "POST", "OPTIONS"],
-      "dest": "https://api.gregale.dev/auth/$1",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/auth/$1"
     },
     {
       "src": "^/login$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/login",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/login"
     },
     {
       "src": "^/signup$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/signup",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/signup"
     },
     {
       "src": "^/login/forgot$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/login/forgot",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/login/forgot"
     },
     {
       "src": "^/logout$",
       "methods": ["POST"],
-      "dest": "https://api.gregale.dev/logout",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/logout"
     },
     {
       "src": "^/terms$",
       "methods": ["GET", "HEAD"],
-      "dest": "https://api.gregale.dev/terms",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/terms"
     },
     {
       "src": "^/privacy$",
       "methods": ["GET", "HEAD"],
-      "dest": "https://api.gregale.dev/privacy",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/privacy"
     },
     {
       "src": "^/acceptable-use$",
       "methods": ["GET", "HEAD"],
-      "dest": "https://api.gregale.dev/acceptable-use",
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": { "key": "x-gregale-web-proxy-secret" },
-          "args": "$GREGALE_WEB_PROXY_SECRET",
-          "env": ["GREGALE_WEB_PROXY_SECRET"]
-        }
-      ]
+      "dest": "https://api.gregale.dev/acceptable-use"
     },
     {
       "src": "^/(.*)$",
