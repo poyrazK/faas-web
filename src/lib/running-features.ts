@@ -18,15 +18,34 @@ export const RUNNING_FEATURES: readonly Feature[] = [
     maturity: 'GA',
     plans: 'Apps on all plans; databases from Hobby',
     title: 'Undo a delete',
-    headline: 'Deleted the wrong app or database? You have 7 days to get it back',
+    headline: 'Undo a delete: the app was back in 1.6 seconds, the database in 1.7',
     summary:
-      'A deleted app or database can be brought back for 7 days. The app returns with its secrets, schedules and alerts, the database with every row.',
+      'Bring back a deleted app or database for 7 days. The app returns with its secrets, schedules and alerts, and the database with every row.',
     problem:
-      'Somebody cleans up old test projects and one of them was not a test. Or a script, or a coding agent, runs with the wrong name. On many hosts the backups belong to the database, so they go in the same second. The support ticket you write next is mostly hope.',
+      'Somebody cleans up old test projects, and one of them was not a test. Or a coding agent runs a delete with the wrong name. Now one person looks for a backup, another writes to support, and the rest of the team waits.',
     overview:
-      'Deleting on Gregale starts a 7-day wait. Until it ends, one command puts the app or the database back. For rows that a bad query removed, you restore a copy from the second before.',
+      'Deleting on Gregale starts a 7-day wait. Until it ends, one command puts the app or the database back. For rows that a bad query removed, you restore a copy from the second before and take out what is missing.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '1.6 s', label: 'until the deleted app answered again' },
+        { value: '1.7 s', label: 'until the deleted database was ready again' },
+        { value: '120,139', label: 'rows before the delete, and as many after' },
+      ],
+      picture: {
+        name: 'recover-deleted-data',
+        width: 932,
+        height: 416,
+        mobileWidth: 412,
+        mobileHeight: 626,
+        alt: 'Recently deleted apps in the Gregale console: three can be restored, with the date and the days left next to a restore button, and two are past their 7 days.',
+        caption:
+          'Deleted apps in the console, with example data. Each row says until when you can bring it back.',
+      },
+      planNote:
+        'A deleted app can come back on every plan. Databases start with Hobby. Pro includes 3 and Scale 10, and a deleted one counts until its 7 days are over.',
+    },
     codeTitle: 'Four mistakes and how to take them back',
     codeLanguage: 'bash',
     codeSnippet: `# The wrong app was deleted
@@ -41,17 +60,17 @@ gregale postgres restore orders --name orders-before --point-in-time 2026-12-24T
 # A secret was replaced with a bad value
 gregale env rotate --undo STRIPE_KEY --app my-api --restart`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-02',
       intro:
-        'We deleted a running app that had a secret, two schedules and two alert rules. Its address answered 404. Then we ran the restore command and kept asking the address until it answered again.',
+        'We deleted a running app that had a secret, two schedules and two alert rules. Its address answered 404. We ran the restore command and kept asking the address until it answered again. Then we did the same with its database.',
       results: [
-        { label: 'First correct answer after starting the restore', value: '2.5 seconds' },
+        { label: 'First correct answer after starting the restore', value: '1.6 seconds' },
         { label: 'Secret, both schedules, both alert rules', value: 'All back' },
-        { label: 'Deleted database ready after the recover command', value: 'About 1 second' },
-        { label: 'First correct answer from the app that uses it', value: '16 seconds' },
-        { label: 'Orders, customers and products after the recovery', value: 'All 26,002 rows' },
+        { label: 'Deleted database ready after the recover command', value: '1.7 seconds' },
+        { label: 'First correct answer from the app that reads it', value: '5.7 seconds' },
+        { label: 'Customers and orders in it, before and after', value: '120,139 both times' },
       ],
-      note: 'The two database rows and the row count are from a separate run on December 23, 2026. Most of the 16 seconds was connecting the app to the database again.',
+      note: 'Part of the 5.7 seconds was connecting the app to the database again. Gregale does not delete a database while an app is connected, so we had to disconnect it first.',
     },
     highlights: [
       {
@@ -80,26 +99,10 @@ gregale env rotate --undo STRIPE_KEY --app my-api --restart`,
           'If you delete the whole account, nothing happens for 30 days. You can change your mind until then.',
       },
     ],
-    comparison: [
-      {
-        capability: 'After deleting a database',
-        typicalPaas: 'Gone with its backups, or kept only if you asked for a final snapshot',
-        gregale: 'Back with one command for 7 days, with its rows and its history',
-      },
-      {
-        capability: 'After deleting an app',
-        typicalPaas: 'Create it again, then look for every variable and schedule',
-        gregale: 'Back with its secrets, schedules and alerts',
-      },
-      {
-        capability: 'After a bad query',
-        typicalPaas: 'Last night’s backup, over the current data',
-        gregale: 'A copy from the second you choose, next to the original',
-      },
-    ],
     limits: [
       'After 7 days, or after you purge something on purpose, it is gone. We cannot bring it back.',
       'Files are different. A deleted or overwritten object in a bucket cannot be undone, so keep a second copy of files you cannot make again.',
+      'An app that uses a database is disconnected from it when you delete the app. After the restore, connect the two again with one command.',
       'A deleted app or database keeps its name during the 7 days, and a database still counts toward the number your plan includes.',
       'Our test app used its gregale.app address. If yours has its own domain, check after a restore that the domain answers too.',
     ],
@@ -144,15 +147,34 @@ gregale env rotate --undo STRIPE_KEY --app my-api --restart`,
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Secrets and keys',
-    headline: 'Change a leaked key in seconds, and undo it if the new one is wrong',
+    headline: 'Secrets and keys: replace a leaked key in 2.7 seconds, and undo it in two',
     summary:
-      'Keep passwords encrypted, change them without a new deploy and go back with one command. Deploy from GitHub without storing a key at all.',
+      'Change a leaked key without a build or a deploy, and take it back if the new one is wrong. Values are encrypted, and nobody can read them back.',
     problem:
-      'A payment key ends up in a public repository. Now somebody has to change it in three services, start three deploys and hope that nobody pasted a space at the end. Until that is done, the old key works for whoever found it.',
+      'A payment key ends up in a public repository at four in the afternoon. Three services use it. Somebody has to find out who may change it, start three deploys and hope that nobody pasted a space at the end. Until that is done, the old key works for whoever found it.',
     overview:
-      'A secret lives next to the app, encrypted. You change it from the terminal, Gregale starts the app with the new value first and stops the old one after. No build, no deploy.',
+      'A secret belongs to an app and is stored encrypted. One command replaces it. Gregale starts a copy of the app with the new value first and stops the old copy after. The code stays the same, so there is no build and no release to review.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '2.7 s', label: 'until the app answered with the new key' },
+        { value: '2.0 s', label: 'to go back to the old key' },
+        { value: '172 of 172', label: 'requests were answered during both changes' },
+      ],
+      picture: {
+        name: 'secrets-and-keys',
+        width: 932,
+        height: 276,
+        mobileWidth: 412,
+        mobileHeight: 352,
+        alt: 'The secrets of one app in the Gregale console: four names, such as DATABASE_URL and STRIPE_SECRET_KEY, each in use and with the time of its last change.',
+        caption:
+          'The secrets of one app in the console, with example data. You see names and dates, and never a value.',
+      },
+      planNote:
+        'Secrets work the same on every plan. Pro has room for 50 account keys and Scale for 200, so each person and each pipeline can have its own.',
+    },
     codeTitle: 'Change a key, check it, take it back',
     codeLanguage: 'bash',
     codeSnippet: `# Put the new value in, without leaving it in your shell history
@@ -167,25 +189,32 @@ gregale env rotate --undo STRIPE_KEY --app my-api --restart
 # After a leak: destroy the old values
 gregale env version purge STRIPE_KEY --app my-api`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-02',
       intro:
-        'We sent 3 requests a second to an app and changed one of its secrets while they were coming in. Then we put the old value back. The app reported which value it was using.',
+        'We sent five requests a second to an app and replaced one of its secrets while they came in. Some seconds later we took the change back. The app reported which value it was using.',
       results: [
-        { label: 'Requests answered during both changes', value: '120 of 120' },
-        {
-          label: 'First answer that used the new value',
-          value: 'About 1 second after the command',
-        },
-        { label: 'Every answer used the new value', value: 'After about 2 seconds' },
-        { label: 'Back to the old value', value: 'About 2 seconds' },
+        { label: 'First answer with the new key, after the command', value: '2.7 seconds' },
+        { label: 'First answer with the old key again', value: '2.0 seconds' },
+        { label: 'Requests answered during both changes', value: '172 of 172' },
+        { label: 'The slowest of them', value: '0.4 seconds' },
         { label: 'Builds and deploys needed', value: 'None' },
+        {
+          label: 'A wrong value that broke another app, put back by Gregale',
+          value: 'After 12 seconds',
+        },
       ],
+      note: 'For the last row we gave a second app a wrong value after 13 minutes of normal visits. Until the old value was back, 25 requests failed.',
     },
     highlights: [
       {
         title: 'Nobody reads it back',
         detail:
           'After you save a secret, the dashboard, the command line and the API show its name and its age, never the value. The app is the only reader.',
+      },
+      {
+        title: 'A wrong value goes back by itself',
+        detail:
+          'After you set a new value, Gregale watches the first answers for 10 minutes. If at least half of them fail and the app was fine before, it puts the old value back and restarts the app. A key that you rotated or deleted stays changed, because you may have done that after a leak.',
       },
       {
         title: 'One value for many apps',
@@ -207,32 +236,11 @@ gregale env version purge STRIPE_KEY --app my-api`,
         detail:
           'Account keys stop working after a year, keys for agents after 90 days, and the keys from a login after 30 days. Creating one sends you an email.',
       },
-      {
-        title: 'A reminder before it is late',
-        detail:
-          'Say how often a key should change, for example every 90 days. Gregale marks the ones that are due, and your build can fail when one is overdue.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Changing a secret',
-        typicalPaas: 'Save it, then deploy or restart every service that uses it',
-        gregale: 'One command, live in about 2 seconds with no lost request in our run',
-      },
-      {
-        capability: 'After a wrong value',
-        typicalPaas: 'Find the old value in somebody’s password manager',
-        gregale: 'Undo. Earlier values stay encrypted for 30 days',
-      },
-      {
-        capability: 'Deploying from a build system',
-        typicalPaas: 'A long-lived key that can reach the whole account',
-        gregale: 'No key for GitHub Actions, or a token for one app',
-      },
     ],
     limits: [
       'Gregale cannot show you a secret again. Keep your own copy in a password manager.',
       'A process that is already running keeps the value it started with. Use the restart option to change it now; otherwise the app gets it at its next start.',
+      'Two changes shortly after each other count as one. If the second is bad, Gregale goes back to the state before both. If the app was already failing in the hour before, the new value stays.',
       'Anyone who can change the code of an app can make that code print a secret. Limit who may deploy to production.',
       'Running a command on your laptop with the app’s secrets works for test environments only, and needs a code from your authenticator app. Production values never leave the platform.',
       'Free has 3 account keys, Hobby 10, Pro 50 and Scale 200.',
@@ -266,6 +274,11 @@ gregale env version purge STRIPE_KEY --app my-api`,
         question: 'Can I import my .env file?',
         answer:
           'Yes. One command reads the file and stores every value encrypted. You can then delete the file.',
+      },
+      {
+        question: 'Can Gregale remind us to change a key?',
+        answer:
+          'Yes. Say how often a key should change, for example every 90 days. Gregale marks the ones that are due, and your build can fail when one is overdue.',
       },
       {
         question: 'Does Gregale find secrets in my code?',
@@ -986,15 +999,34 @@ export const order = defineWorkflow('order', async (input, wf) => {
     maturity: 'GA',
     plans: 'Free, Hobby, Pro, Scale',
     title: 'Scheduled tasks',
-    headline: 'Nightly tasks that tell you when they did not run',
+    headline: 'Scheduled tasks: nightly work that speaks up when it fails or never runs',
     summary:
-      'Call a path of your app every minute, hour or night. Each run has a result and an error text, and an alert speaks up when a run fails or never starts.',
+      'Call a path of your app every minute, hour or night. Each run keeps its result and its error, and an alert tells the team when one fails or never starts.',
     problem:
-      'The export has not run since March. Nobody noticed, because a task that does not run makes no noise. The server was replaced, the crontab was not, and the first person to find out was the accountant.',
+      'The export has not run since March. The server was replaced, the crontab was not, and the person who wrote it has left. A task that does not run makes no noise, so the first to find out was the accountant.',
     overview:
       'A scheduled task on Gregale is a request to your own app. You write a normal route and give it a time. The app may be asleep: it is woken for the run and goes back to sleep.',
     publishedOn: '2026-12-25',
-    updatedOn: '2026-12-25',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '52 of 52', label: 'runs started within two seconds of their minute' },
+        { value: '50 s', label: 'from the first failed run to the alert' },
+        { value: '18 min', label: 'until a task that never succeeded was reported as stopped' },
+      ],
+      picture: {
+        name: 'scheduled-tasks',
+        width: 932,
+        height: 348,
+        mobileWidth: 412,
+        mobileHeight: 540,
+        alt: 'Four scheduled requests in the Gregale console, such as one every 15 minutes and one daily at 02:00, each with its app, path, switch, next time and last run.',
+        caption:
+          'The schedules of a team in the console, with example data. You see the next time and the last run of each.',
+      },
+      planNote:
+        'Pro has room for 50 schedules, 20 of them in one app, and Scale for 500. They can run every minute, and alerts are included, in beta.',
+    },
     codeTitle: 'A nightly export, and an alert when it stops',
     codeLanguage: 'bash',
     codeSnippet: `# Every night at 3, in your own time zone
@@ -1010,20 +1042,23 @@ gregale cron run CRON_ID --wait
 # Speak up when a run was missed (from Hobby)
 gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
     proof: {
-      ranOn: '2026-12-25',
+      ranOn: '2027-01-02',
       intro:
         'We gave one app two tasks that ran every minute. One worked, the other could not reach the place it exports to. This is the history of the second one.',
       language: 'text',
-      output: `2026-12-25T20:02:01Z  failed  42ms  HTTP 500: {"error":"export target unreachable"}
-2026-12-25T20:01:01Z  failed  71ms  HTTP 500: {"error":"export target unreachable"}
-2026-12-25T20:00:01Z  failed  58ms  HTTP 500: {"error":"export target unreachable"}`,
+      output: `2027-01-02T13:55:01Z  failed   40ms  HTTP 500: {"error":"export target unreachable"}
+2027-01-02T13:56:01Z  failed   92ms  HTTP 500: {"error":"export target unreachable"}
+2027-01-02T13:57:01Z  failed   36ms  HTTP 500: {"error":"export target unreachable"}`,
       results: [
-        { label: 'Runs that started within a second of the minute', value: '22 of 22' },
-        { label: 'Time one run took', value: '42 to 110 ms' },
-        { label: 'Alert after a failed run', value: '32 seconds' },
-        { label: 'Alert after a run that never succeeded', value: '15 minutes after its time' },
+        { label: 'Runs that started within two seconds of the minute', value: '52 of 52' },
+        { label: 'Time one run took', value: '36 to 139 ms' },
+        { label: 'Alert after the first failed run', value: '50 seconds' },
+        {
+          label: 'Alert that the task has stopped working',
+          value: '18 minutes after its first failed run',
+        },
       ],
-      note: 'The run ID and part of the error text are left out. The 15 minutes are from a separate test on December 1, 2026. A late run gets that long before it counts as missed.',
+      note: 'The run ID and part of the error text are left out. The last alert is the ready-made rule for three missed runs in a row. A time counts as missed when 15 minutes have passed without a good run.',
     },
     highlights: [
       {
@@ -1054,23 +1089,6 @@ gregale alert preset enable cron_missed --app my-api --channel CHANNEL_ID`,
         title: 'Once, at a time you choose',
         detail:
           'A reminder in three days is not a schedule. From Hobby you can send a single request later, up to 365 days ahead.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Where the task runs',
-        typicalPaas: 'A separate service that starts, runs a command and stops',
-        gregale: 'A route in the app you already have',
-      },
-      {
-        capability: 'A task that stopped running',
-        typicalPaas: 'Nobody hears about it, unless you add a monitoring service',
-        gregale: 'An alert 15 minutes after the missed time',
-      },
-      {
-        capability: 'Changing the clocks',
-        typicalPaas: 'Often UTC only, so the hour moves twice a year',
-        gregale: 'Any time zone, with the clock change handled',
       },
     ],
     limits: [

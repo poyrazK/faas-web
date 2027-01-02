@@ -529,9 +529,8 @@ gregale edge cache purge tickets --path /catalog`,
     category: 'Access',
     maturity: 'GA',
     plans: 'API key from Hobby; password and IP allowlist on Pro and Scale',
-    pricingCta: 'See which plan has which lock',
     title: 'Internal tools',
-    headline: 'Put a lock on the refund page without writing a login',
+    headline: 'Internal tools: a lock on the refund page, and no login to write',
     summary:
       'Close an admin page with a password, your office network or an API key. Gregale checks it before the request reaches the app, so the code stays simple.',
     problem:
@@ -539,7 +538,25 @@ gregale edge cache purge tickets --path /catalog`,
     overview:
       'The lock is a setting of the app, not a part of its code. You can add it to a tool that is already live, and change it later. Whoever does not pass is turned away at the gateway.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '30 of 30', label: 'visits from a network that is not on the list were refused' },
+        { value: 'None', label: 'of them reached the app' },
+        { value: '10', label: 'wrong passwords in a minute, and that network has to wait' },
+      ],
+      picture: {
+        name: 'internal-tools',
+        width: 932,
+        height: 256,
+        mobileWidth: 412,
+        mobileHeight: 344,
+        alt: 'The access setting of an app in the Gregale console: who can open the public URL, with “Username and password” selected and a name and a hidden password filled in.',
+        caption: 'The lock in the console, with example data. The app itself has no login code.',
+      },
+      planNote:
+        'The password and the network list are on Pro and Scale. An API key works from Hobby.',
+    },
     codeTitle: 'Deploy the tool, then choose the lock',
     codeLanguage: 'bash',
     codeSnippet: `# The tool itself has no login code
@@ -553,18 +570,20 @@ gregale app update refund-desk --public-auth basic \\
 gregale app update refund-desk --public-auth ip_allowlist \\
   --ip-allowlist 203.0.113.0/24 --ip-allowlist 198.51.100.7/32`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
         'We deployed a refund page with no login in it. The page counts every request that reaches it. Then we tried to get in with no password, with wrong passwords and from a network that was not on the list.',
       results: [
         { label: 'Right after the first deploy, no key', value: 'Refused' },
         { label: 'No password, or a wrong one', value: 'Refused' },
         {
-          label: 'After 10 wrong passwords in a minute',
-          value: 'That network has to wait, even with the right one',
+          label: 'Wrong passwords in a minute until that network had to wait',
+          value: '10',
         },
+        { label: 'How long it waited, even with the right password', value: '28 seconds' },
         { label: 'From a network that is not on the list', value: '30 of 30 refused' },
         { label: 'Of those 30, how many reached the app', value: 'None' },
+        { label: 'New network list in force after the command ended', value: '0.2 seconds' },
       ],
     },
     highlights: [
@@ -592,23 +611,6 @@ gregale app update refund-desk --public-auth ip_allowlist \\
         title: 'It sleeps between uses',
         detail:
           'A page that five people open twice a day should not run all day. It stops when nobody uses it and starts again on the next click.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'A new app on a paid plan',
-        typicalPaas: 'Public from the first deploy',
-        gregale: 'Private until you open it',
-      },
-      {
-        capability: 'Adding a lock to a tool that is live',
-        typicalPaas: 'A login library, or another service in front',
-        gregale: 'One command, no new deploy',
-      },
-      {
-        capability: 'Many wrong passwords',
-        typicalPaas: 'Your code has to count them',
-        gregale: 'Counted and slowed down at the gateway',
       },
     ],
     limits: [
@@ -1033,41 +1035,65 @@ LOG_TOKEN='Bearer ...' gregale logs drain create --app shop \\
     maturity: 'Beta',
     plans: 'Hobby, Pro, Scale',
     title: 'Debugging a release',
-    headline: 'Which route got slower, and which release did it',
+    headline: 'Debugging a release: the slow route had a name after 57 seconds',
     summary:
-      'After each release Gregale compares every route with the version before it. You get the route, the old and new numbers, and a way back.',
+      'After each release Gregale compares every route with the version before it and shows both numbers. A clearly worse release is taken back by itself.',
     problem:
       'Tuesday’s release had fourteen commits. On Wednesday somebody says the orders page feels slow. Now three people read diffs, one opens the database, and nobody can say whether it was slow on Monday.',
     overview:
-      'Monday’s numbers are already there. Gregale keeps the response times and errors of each route for each release and compares them after every deploy. When a route gets clearly worse, it goes on a list with both numbers next to each other.',
+      'Gregale keeps the response times and errors of each route for each release, so Monday’s numbers are already there. A route that got clearly worse goes on a list with both numbers next to each other. For 30 minutes after a release has reached everybody, Gregale also watches for a clear rise in errors or waiting time and goes back to the version before.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '57 s', label: 'until the slow route was on the list, with both numbers' },
+        { value: '100 s', label: 'until Gregale had taken the bad release back by itself' },
+        { value: '17 s', label: 'to go back by hand, with no failed request' },
+      ],
+      picture: {
+        name: 'release-debugging',
+        width: 932,
+        height: 608,
+        mobileWidth: 372,
+        mobileHeight: 286,
+        alt: 'The debugger of one app in the Gregale console: two routes got worse in the newest release, one is 7 times slower and one fails for 12% of its requests.',
+        caption:
+          'A bad release in the console, with example data. Both routes are named, with the numbers from before and after.',
+      },
+      planNote:
+        'Comparing releases and grouping errors are in beta on Hobby, Pro and Scale. Releases in small steps are on every plan.',
+    },
     codeTitle: 'From “it feels slow” to one line',
     codeLanguage: 'bash',
     codeSnippet: `gregale debug regressions shop
 # ROUTE             KIND                FACTOR  P95_MS  P95_BASE_MS  ERRORS  AFFECTED
-# GET /orders/{id}  latency_and_errors  31.00   310     10           0→20%   260
+# GET /orders/{id}  latency_and_errors  31.00   310     10           0→20%   160
 
-# The error behind it, with the file and the line
+# The errors behind it, grouped
 gregale debug issue list shop
 
-# Back to the version that was fine
+# Why was the release taken back, or held?
+gregale debug explain shop
+
+# Go back by hand
 gregale rollback shop --to v4`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
-        'We released a version of a shop in which one route waits 300 milliseconds and fails for every fifth order. We released it to everybody at once, so nothing would stop it. Then we sent 320 requests to two routes. The app has no monitoring library.',
+        'We released a version of a shop in which one route waits 300 milliseconds and fails for every fifth order. We released it to everybody at once, without the usual small steps. Then we sent 320 requests to two routes and did nothing. In a second run we went back by hand. The app has no monitoring library.',
       output: `Error: orders: customer is undefined
-  Events:      40, 0 regressions
-  Latest event (deployment e9eba060)
-    at file:///app/server.js:12:97`,
+  Events:      8, 0 regressions
+  Latest event (deployment c63fd194)
+    at order (file:///app/server.js:6:24)`,
       results: [
-        { label: 'Listed, counted from the first request', value: '95 seconds' },
+        { label: 'Listed, counted from the first request', value: '57 seconds' },
         { label: 'Route it named', value: 'GET /orders/{id}, 10 ms before and 310 ms after' },
         { label: 'The route that was fine', value: 'Not on the list' },
-        { label: 'Place of the error', value: 'server.js, line 12' },
-        { label: 'Going back', value: '16.2 seconds' },
+        { label: 'Taken back by Gregale, after the release was live', value: '100 seconds' },
+        { label: 'Going back by hand, second run', value: '17 seconds' },
+        { label: 'Requests answered while we went back by hand', value: '93 of 93' },
       ],
+      note: 'The error above is from a small Express app with the same mistake. Gregale read the file and the line there without a library. Our shop uses no web framework, so its errors were grouped by route and status only.',
     },
     highlights: [
       {
@@ -1078,7 +1104,7 @@ gregale rollback shop --to v4`,
       {
         title: 'Slower counts, not only broken',
         detail:
-          'A route that still answers with 200 but takes three times as long is on the list. Most error trackers would say nothing.',
+          'A route that still answers with 200 but takes three times as long is on the list. An error tracker has nothing to report there.',
       },
       {
         title: 'Addresses are grouped',
@@ -1086,37 +1112,21 @@ gregale rollback shop --to v4`,
           'Orders 17 and 4,211 are the same route. You see one line for the route, with the number of requests it touched.',
       },
       {
-        title: 'The error next to it',
+        title: 'The errors next to it',
         detail:
-          'Failures become one issue with the message, the file and the release. Forty failed orders were one entry in our run.',
+          'Failures become one issue with their number and their release. The 32 failed orders of our run were one entry, not 32 messages.',
       },
       {
         title: 'Back first, reason later',
         detail:
-          'Go back to the version that was fine in seconds, then read the code with nobody waiting. The list stays for you.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'What was normal before',
-        typicalPaas: 'A graph, if you remember where to look',
-        gregale: 'Kept for each route and each release',
-      },
-      {
-        capability: 'Finding the slow route',
-        typicalPaas: 'Add tracing, deploy, wait for it to happen again',
-        gregale: 'On the list a few minutes after the release',
-      },
-      {
-        capability: 'What you do next',
-        typicalPaas: 'Find the right commit and deploy it again',
-        gregale: 'One command with the number of the old release',
+          'Gregale goes back by itself when a new release is clearly worse, and one command does it when you decide. You read the code with nobody waiting, and the list stays for you.',
       },
     ],
     limits: [
       'Comparing releases and grouping errors are in beta and need Hobby or higher.',
       'It needs traffic to be sure: about 100 slower requests, or 10 failures among at least 50 requests, on a route that also had visitors before.',
-      'The check runs every five minutes. An automatic gradual release stops a version with many errors earlier than that.',
+      'The comparison runs every five minutes, so a route can take that long to appear. An automatic gradual release stops a version with many errors earlier than that.',
+      'When a release command has changed the database since the older version last ran, Gregale does not go back by itself. By hand, it asks you to confirm first.',
       'It tells you where and since when. The reason is still in your code, or in a query.',
     ],
     elsewhere: [
@@ -1138,7 +1148,7 @@ gregale rollback shop --to v4`,
       {
         question: 'Do I have to add anything to my code?',
         answer:
-          'No. Our test app had no library for this. The gateway times each request, and the file and line came from the error that Express printed. If your app hides its errors, you see the route and the status only.',
+          'No. The gateway times each request, so you get routes, times and errors for every app. In our Express app the file and the line were there too. An app that catches its own errors, or uses no web framework, shows the route and the status until you add one reporter.',
       },
       {
         question: 'Will it wake me up for a small change?',
@@ -1148,7 +1158,7 @@ gregale rollback shop --to v4`,
       {
         question: 'What if the release was fine and the database is slow?',
         answer:
-          'Then many routes get worse at the same time, usually without a new release. The list shows that too, and it is a good sign that going back will not help.',
+          'Then many routes get worse at the same moment, and no release matches it. The list shows that too, and it is a good sign that going back will not help.',
       },
     ],
   },

@@ -430,15 +430,24 @@ gregale dlq replay shop --all`,
     maturity: 'GA',
     plans: 'Hobby, Pro, Scale',
     title: 'Database branches',
-    headline: 'Try the change on a copy of your real data first',
+    headline: 'Database branches: rehearse a risky change on a full copy of your data',
     summary:
-      'Make a copy of your database in seconds, run the risky change there and look at the result. The copy removes itself, and production never notices.',
+      'Make a copy of your database in seconds, run the risky change there and look at the result. The copy deletes itself after the time you set.',
     problem:
-      'The cleanup script worked on the ten customers in your test database. In the real one there are a hundred thousand, some of them signed up twice, and one sign in the query is wrong. You will find out right after you press Enter.',
+      'The cleanup script worked on the ten customers in your test database. In the real one there are a hundred thousand, some of them signed up twice, and one sign in the query is wrong. The reviewer did not see it either. You will find out right after you press Enter.',
     overview:
       'A branch is a second database with everything the first one had at that moment. It is made in seconds, because both share the same storage until you change something. Run the change on the branch, count the rows, open your app against it. If it went wrong, throw the branch away and make another.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '14 s', label: 'until a copy of the whole database was ready' },
+        { value: '0 of 100,137', label: 'customers left on the copy after one wrong sign' },
+        { value: '100,137', label: 'customers in production, the same as before' },
+      ],
+      planNote:
+        'Pro can have 5 short-lived copies at a time and Scale 20, on top of the databases in the plan.',
+    },
     codeTitle: 'Rehearse on a copy that cleans up after itself',
     codeLanguage: 'bash',
     codeSnippet: `# A copy of production that is deleted after two hours
@@ -454,11 +463,11 @@ gregale postgres query shop-db "select count(*) from customers"
 # Or look at yesterday, before the bad import
 gregale postgres branch shop-db before-import --from 2026-12-25T09:00:00Z --ttl 1d`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
-        'We filled a database with 100,137 customers, 137 of whom had signed up twice. Then we wrote a cleanup that should remove the 137, with one wrong sign in it: “less than or equal” where it had to be “less than”. We ran it on a branch, corrected it, and ran it on a new branch.',
+        'We filled a database with 100,137 customers, 137 of whom had signed up twice. Then we wrote a cleanup that should remove the 137, with one wrong sign in it: “greater than or equal” where it had to be “greater than”. We ran it on a branch, corrected it, and ran it on a new branch.',
       results: [
-        { label: 'From the command to a working copy', value: '16 and 19 seconds' },
+        { label: 'From the command to a working copy, two branches', value: '14 and 17 seconds' },
         { label: 'Customers left on the copy, with the mistake', value: '0 of 100,137' },
         { label: 'Customers in production at that moment', value: '100,137' },
         {
@@ -466,7 +475,7 @@ gregale postgres branch shop-db before-import --from 2026-12-25T09:00:00Z --ttl 
           value: '100,000, without the 137 doubles',
         },
       ],
-      note: 'Our database was small, 37 MB. The copy shares storage with the original, so a larger one does not have to be copied row by row, but we did not time a large one here.',
+      note: 'Our database was small. The copy shares storage with the original, so a larger one does not have to be copied row by row, but we did not time a large one here.',
     },
     highlights: [
       {
@@ -493,23 +502,6 @@ gregale postgres branch shop-db before-import --from 2026-12-25T09:00:00Z --ttl 
         title: 'Made from a script or by an agent',
         detail:
           'One command creates it, so your pipeline can test each change on a fresh copy, and a coding agent can try a migration without access to production.',
-      },
-    ],
-    comparison: [
-      {
-        capability: 'Data to test with',
-        typicalPaas: 'A few invented rows, or an old export',
-        gregale: 'Everything production had a moment ago',
-      },
-      {
-        capability: 'Time to get it',
-        typicalPaas: 'Export, copy and import, longer with each customer',
-        gregale: 'Under twenty seconds in our run',
-      },
-      {
-        capability: 'Cleaning up',
-        typicalPaas: 'A forgotten copy with customer data on somebody’s laptop',
-        gregale: 'Removed at the time you set',
       },
     ],
     limits: [
@@ -565,15 +557,34 @@ gregale postgres branch shop-db before-import --from 2026-12-25T09:00:00Z --ttl 
     maturity: 'GA',
     plans: 'Hobby, Pro, Scale',
     title: 'Costs by app and by person',
-    headline: 'Find the one app that never sleeps',
+    headline: 'Costs by app and by person: find the one app that never sleeps',
     summary:
-      'See what each app, each release and each member of your team uses. The app that costs the most is at the top, and often nobody knew it was still running.',
+      'See what each app, each release and each person on the team uses. The app that uses the most is at the top, and you set up no tags for it.',
     problem:
       'The hosting bill went up by a third, and it is one number. Somebody has a test service from the summer. Somebody else left a live page open on the office screen in July. You ask in the team chat whose it is, and nobody answers.',
     overview:
       'Gregale measures the running time of each app, so the report already knows. Look at the whole account and find the app at the top. Open that app and see which release started it. In an organization you can group the same numbers by project, by the person who made the app or by the person who released it.',
     publishedOn: '2026-12-26',
-    updatedOn: '2026-12-26',
+    updatedOn: '2027-01-02',
+    lead: {
+      facts: [
+        { value: '0.131', label: 'GB-hours for an app with one page left open for 15 minutes' },
+        { value: '0.002', label: 'GB-hours for the same app with nobody on it' },
+        { value: 'None', label: 'of this needed tags or setup' },
+      ],
+      picture: {
+        name: 'costs-by-app',
+        width: 932,
+        height: 316,
+        mobileWidth: 340,
+        mobileHeight: 386,
+        alt: 'Usage by app in the Gregale console: five apps sorted by GB-hours, from billing-recon with 602 and 29% down to image-resize with 201 and 10%.',
+        caption:
+          'One month by app in the console, with example data. The app that uses the most comes first.',
+      },
+      planNote:
+        'Pro includes 1,000 GB-hours of running time a month and Scale 3,000. Costs by person need a team organization, which is in beta.',
+    },
     codeTitle: 'From one number to one open page',
     codeLanguage: 'bash',
     codeSnippet: `# Every app of this month, and what it used
@@ -592,22 +603,22 @@ gregale billing costs --org acme --by deployer
 # The most the extra usage may cost in a month
 gregale billing spend-cap 2500   # $25.00`,
     proof: {
-      ranOn: '2026-12-26',
+      ranOn: '2027-01-02',
       intro:
         'We released the same small app twice and gave both a few ordinary visits. On one of them we then held a single live connection open for 15 minutes, as a forgotten browser tab does. After that we asked for the costs.',
       results: [
-        { label: 'App with the open page', value: '0.132 GB-hours' },
-        { label: 'Same app, nobody left on it', value: '0.006 GB-hours' },
+        { label: 'App with the open page', value: '0.131 GB-hours' },
+        { label: 'Same app, nobody left on it', value: '0.002 GB-hours' },
         { label: 'Where the report put it', value: 'Under the release that was open' },
         { label: 'Tags and setup needed first', value: 'None' },
       ],
-      note: 'A script on our laptop played the browser tab. Gregale ended its connection after 15 minutes, the longest a request may run on Scale. A real tab usually connects again at once, so it goes on for as long as somebody forgets it.',
+      note: 'A script on our laptop played the browser tab. Gregale ended its connection after 15 minutes, the longest a request may run on Scale. A real tab can connect again at once. An app with 512 MB that stays awake like this for a whole month uses about 370 GB-hours.',
     },
     highlights: [
       {
         title: 'The top of the list is the answer',
         detail:
-          'Often one or two apps use almost everything. You see them without tagging anything first.',
+          'The apps are sorted by what they used. You see the biggest one without tagging anything first.',
       },
       {
         title: 'Down to the release',
@@ -630,27 +641,11 @@ gregale billing spend-cap 2500   # $25.00`,
           'Every report comes as data too, by month, so it fits in the spreadsheet you already use.',
       },
     ],
-    comparison: [
-      {
-        capability: 'Cost of one app',
-        typicalPaas: 'Name and tag everything first, then wait a day',
-        gregale: 'There from the first minute, without tags',
-      },
-      {
-        capability: 'Cost of one release',
-        typicalPaas: 'Compare two dates and guess',
-        gregale: 'Listed under the app',
-      },
-      {
-        capability: 'Stopping a surprise',
-        typicalPaas: 'An email after it happened',
-        gregale: 'A limit from the first day on every paid plan',
-      },
-    ],
     limits: [
       'The report covers the running time of apps and the traffic they send out. Databases, file storage and the plan itself are on the invoice.',
       'By person and by project needs an organization that owns its apps. Every member can see projects. Only owners, admins and billing members can see people.',
       'Usage from your plan’s allowance shows as zero in money. Compare the hours to find the app that uses most.',
+      'The list of routes that keep an app awake is an estimate. In our run it put most of the time of the open connection on another route, so look at your live connections too.',
       'Months are counted in UTC, and the newest minutes can be missing for a moment. The report says so when they are.',
     ],
     elsewhere: [
@@ -673,7 +668,7 @@ gregale billing spend-cap 2500   # $25.00`,
       {
         question: 'Why does an app that nobody visits use hours?',
         answer:
-          'Because something calls it. Usually that is an uptime check, a robot, or a page that somebody left open with a live connection. An app that only waits for visitors is paused about a second after the last one.',
+          'Because something calls it: an uptime check, a robot, or a page that somebody left open with a live connection. An app that only waits for visitors is paused about a second after the last one.',
       },
       {
         question: 'How do I make it sleep?',

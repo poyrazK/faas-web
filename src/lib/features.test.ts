@@ -89,23 +89,33 @@ describe('features catalog', () => {
       'ai-gateway',
       'alerts',
       'autoscaling',
+      'costs-by-app',
       'custom-domains',
+      'database-branches',
       'deployments',
       'docker-compose-projects',
+      'docker-images',
       'environments',
       'error-tracking-and-logs',
       'feature-flags',
       'firecracker-scale-to-zero',
       'functions',
       'gradual-releases',
+      'internal-tools',
       'managed-postgres',
       'metrics-and-logs',
       'object-storage',
       'one-platform',
+      'private-services',
       'pull-request-previews',
+      'recover-deleted-data',
       'redis-compatible-cache',
+      'release-debugging',
       'reliability',
+      'scheduled-tasks',
+      'secrets-and-keys',
       'teams',
+      'tested-backups',
     ]);
     for (const feature of pages) {
       const { facts, picture, planNote } = feature.lead!;
@@ -123,8 +133,13 @@ describe('features catalog', () => {
       }
 
       if (!picture) {
-        // The console has no screen for these two; do not draw one.
-        expect(['feature-flags', 'redis-compatible-cache']).toContain(feature.slug);
+        // The console has no screen for these; do not draw one.
+        expect([
+          'feature-flags',
+          'redis-compatible-cache',
+          'tested-backups',
+          'database-branches',
+        ]).toContain(feature.slug);
       } else {
         for (const [file, width, height] of [
           [picture.name, picture.width, picture.height],
